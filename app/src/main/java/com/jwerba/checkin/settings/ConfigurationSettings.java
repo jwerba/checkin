@@ -18,15 +18,11 @@ public class ConfigurationSettings {
 
     private String get( Context context, String key){
         SharedPreferences preferences = PreferenceManager.getDefaultSharedPreferences(context);
-        return preferences.getString(key, "" +
-                "");
+        return preferences.getString(key, "");
     }
 
     public String getSsid(Context context){
         return get(context, SSID);
-        //return "corp";
-        //return "TP-Link_D984_5G";
-        //return "AndroidWifi";
     }
 
 }

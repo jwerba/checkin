@@ -63,22 +63,6 @@ public class CustomNotificationBuilder {
         }
         notificationCounter++;
         mNotificationManager.notify(notificationCounter, mBuilder.build());
-
-
-        //************************
-        NotificationCompat.Builder builder = new NotificationCompat.Builder(context, channelId)
-                .setSmallIcon(R.drawable.ic_stat_reminder)
-                .setContentTitle("My notification")
-                .setContentText("Much longer text that cannot fit one line...")
-                .setStyle(new NotificationCompat.BigTextStyle()
-                        .bigText("Much longer text that cannot fit one line..."))
-                .setPriority(NotificationCompat.PRIORITY_DEFAULT);
-        mBuilder.setChannelId(channelId);
-        notificationCounter++;
-        mNotificationManager.notify(notificationCounter, builder.build());
-
-        //************************
-
     }
 
     public void noty(){

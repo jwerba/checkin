@@ -1,13 +1,12 @@
 package com.jwerba.checkin.strategies;
 
-import static android.app.PendingIntent.FLAG_IMMUTABLE;
-
 import android.Manifest;
 import android.app.PendingIntent;
-import android.content.BroadcastReceiver;
 import android.content.Context;
 import android.content.Intent;
+import android.content.SharedPreferences;
 import android.content.pm.PackageManager;
+import android.preference.PreferenceManager;
 import android.util.Log;
 
 import androidx.annotation.NonNull;
@@ -15,7 +14,6 @@ import androidx.core.app.ActivityCompat;
 
 import com.google.android.gms.location.Geofence;
 import com.google.android.gms.location.GeofencingClient;
-import com.google.android.gms.location.GeofencingEvent;
 import com.google.android.gms.location.GeofencingRequest;
 import com.google.android.gms.location.LocationServices;
 import com.google.android.gms.tasks.OnFailureListener;
@@ -25,7 +23,9 @@ import com.jwerba.checkin.geolocation.GeofenceBroadcastReceiver;
 import java.util.ArrayList;
 import java.util.List;
 
-public class GeoFencingDetectionStrategy extends BroadcastReceiver implements DetectionStrategy {
+public class GeoFencingDetectionStrategy implements DetectionStrategy {
+
+    private static final String PREF_INSIDE_GEOFENCE = "checkin_inside_geofence";
 
     Context context;
     private GeofencingClient geofencingClient;
@@ -33,11 +33,6 @@ public class GeoFencingDetectionStrategy extends BroadcastReceiver implements De
     List<Geofence> geofenceList = new ArrayList<>();
 
     public static final String TAG = "GeoFencingDetectionStrategy";
-
-    // Constructor sin argumentos requerido por Android para BroadcastReceiver
-    public GeoFencingDetectionStrategy() {
-        // Constructor vacío para el sistema Android
-    }
 
     public GeoFencingDetectionStrategy(Context context) {
         this.context = context;
@@ -76,17 +71,24 @@ public class GeoFencingDetectionStrategy extends BroadcastReceiver implements De
                         });
             }
         } catch (Exception ex) {
-            Log.i(TAG, ex.getMessage());
+            Log.e(TAG, "Failed to register geofence", ex);
         }
     }
 
     @Override
     public DetectionResult check() {
-        return new DetectionResult(GeoFencingDetectionStrategy.class, true);
+        boolean insideGeofence = PreferenceManager.getDefaultSharedPreferences(this.context)
+                .getBoolean(PREF_INSIDE_GEOFENCE, false);
+        return new DetectionResult(GeoFencingDetectionStrategy.class, insideGeofence);
     }
 
-    @Override
-    public void onReceive(Context context, Intent intent) {
-        GeofencingEvent geofencingEvent = GeofencingEvent.fromIntent(intent);
+    /**
+     * Called by {@link GeofenceBroadcastReceiver} when a real ENTER/EXIT transition is
+     * received, since a BroadcastReceiver instance does not survive between broadcasts.
+     */
+    public static void setInsideGeofence(Context context, boolean insideGeofence) {
+        SharedPreferences.Editor editor = PreferenceManager.getDefaultSharedPreferences(context).edit();
+        editor.putBoolean(PREF_INSIDE_GEOFENCE, insideGeofence);
+        editor.apply();
     }
 }
