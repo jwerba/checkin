@@ -72,3 +72,8 @@ google-services.json
 *.hprof
 
 .vscode
+
+# Claude Code - Personal and Local Configurations
+.claude/settings.local.json
+CLAUDE.local.md
+.claude/**
