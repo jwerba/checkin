@@ -51,10 +51,11 @@ public class DetectionRunner {
                         boolean detected = workInfo.getOutputData().getBoolean("detected", false);
                         if (!detected) continue;
                         for (DetectionListener listener : this.listeners) {
-                            // TODO(Fase 3): propagar la estrategia/contexto real una vez
-                            // que DetectionResult use un tipo de resultado tipado en vez
-                            // de Class crudo + Map<String,String>.
-                            listener.OnDetected(null, null);
+                            // TODO(Fase 3): propagar la estrategia/contexto real. WorkManager's
+                            // Data only supports primitives, so the specific DetectionResult that
+                            // fired can't cross the Worker boundary without a larger redesign
+                            // (e.g. re-querying DataManager, or serializing a typed result).
+                            listener.onDetected(null, null);
                         }
                     }
                 });

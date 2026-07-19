@@ -24,9 +24,9 @@ public class DetectionStrategyManager {
         strategies.add(new GeoFencingDetectionStrategy(context));
     }
 
-    public static DetectionStrategyManager getInstance(Context context) {
+    public static synchronized DetectionStrategyManager getInstance(Context context) {
         if (INSTANCE == null) {
-            INSTANCE = new DetectionStrategyManager(context);
+            INSTANCE = new DetectionStrategyManager(context.getApplicationContext());
         }
         return INSTANCE;
     }

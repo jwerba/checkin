@@ -41,6 +41,7 @@ import com.jwerba.checkin.model.Day;
 import com.jwerba.checkin.model.DayType;
 import com.jwerba.checkin.R;
 import com.jwerba.checkin.strategies.DetectionListener;
+import com.jwerba.checkin.strategies.DetectionStrategy;
 
 import java.time.LocalDate;
 import java.util.Calendar;
@@ -122,7 +123,7 @@ public class MainActivity extends AppCompatActivity
         final Context ctx = this;
         runner.addListener(new DetectionListener() {
             @Override
-            public void OnDetected(Class detectionStrategy, Map<String, String> context) {
+            public void onDetected(Class<? extends DetectionStrategy> detectionStrategy, Map<String, String> context) {
                 CustomNotificationBuilder notificationBuilder = new CustomNotificationBuilder(ctx);
                 notificationBuilder.notify(this.getClass(), "bigText", "bigContentTitle", "summaryText","contentTitle", "contentText");
                 notificationBuilder.noty();
