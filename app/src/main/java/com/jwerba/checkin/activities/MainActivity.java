@@ -24,19 +24,19 @@ import androidx.appcompat.widget.Toolbar;
 import androidx.core.app.ActivityCompat;
 import androidx.core.view.GravityCompat;
 import androidx.drawerlayout.widget.DrawerLayout;
+import androidx.lifecycle.ViewModelProvider;
 
 import com.applandeo.materialcalendarview.CalendarDay;
 import com.applandeo.materialcalendarview.CalendarView;
 import com.applandeo.materialcalendarview.EventDay;
 import com.applandeo.materialcalendarview.listeners.OnCalendarDayClickListener;
 import com.google.android.material.navigation.NavigationView;
+import com.jwerba.checkin.CalendarUiState;
 import com.jwerba.checkin.DetectionRunner;
-import com.jwerba.checkin.MainController;
-import com.jwerba.checkin.MainView;
+import com.jwerba.checkin.MainViewModel;
 import com.jwerba.checkin.helpers.CustomNotificationBuilder;
 import com.jwerba.checkin.extensions.plugins.PluginManager;
 import com.jwerba.checkin.plugins.MyPlugin;
-import com.jwerba.checkin.storage.DataManager;
 import com.jwerba.checkin.model.Day;
 import com.jwerba.checkin.model.DayType;
 import com.jwerba.checkin.R;
@@ -45,15 +45,18 @@ import com.jwerba.checkin.strategies.DetectionStrategy;
 
 import java.time.LocalDate;
 import java.util.Calendar;
-import java.util.List;
 import java.util.Map;
 
+import dagger.hilt.android.AndroidEntryPoint;
+
+@AndroidEntryPoint
 public class MainActivity extends AppCompatActivity
-        implements NavigationView.OnNavigationItemSelectedListener, MainView {
+        implements NavigationView.OnNavigationItemSelectedListener {
 
 
     private PluginManager pluginManager;
-    private MainController controller;
+    private MainViewModel viewModel;
+    private CalendarUiState latestUiState;
     public static final int REQUEST_CODE_DAY_TYPE_ACTIVITY = 1;
     private final String TAG = getClass().getTypeName();
     private CalendarView calendarView;
@@ -76,7 +79,7 @@ public class MainActivity extends AppCompatActivity
                 DayType r = Enum.valueOf(DayType.class, result);
                 LocalDate d = LocalDate.of(c.get(Calendar.YEAR), c.get(Calendar.MONTH) + 1, c.get(Calendar.DAY_OF_MONTH));
                 Day day = new Day(d, r);
-                controller.onDateDetailsChanged(day);
+                viewModel.onDateDetailsChanged(day);
                 //displayContent();
             }
             if (resultCode == Activity.RESULT_CANCELED) {
@@ -111,7 +114,7 @@ public class MainActivity extends AppCompatActivity
     protected void onCreate(Bundle savedInstanceState) {
         Log.i(TAG, "MainActivity.onCreate.start");
         super.onCreate(savedInstanceState);
-        controller = new MainController(this, this);
+        viewModel = new ViewModelProvider(this).get(MainViewModel.class);
         pluginManager = PluginManager.getInstance(this);
         loadPlugins();
 
@@ -157,13 +160,15 @@ public class MainActivity extends AppCompatActivity
         NavigationView navigationView = (NavigationView) findViewById(R.id.nav_view);
         navigationView.setNavigationItemSelectedListener(this);
 
+        viewModel.getUiState().observe(this, this::renderUiState);
+
         if (!this.initialized) {
             this.calendarView = (CalendarView) findViewById(R.id.calendar);
             this.calendarView.setOnPreviousPageChangeListener(() -> {
-                this.controller.onCalendarPageChanged(calendarView.getCurrentPageDate().get(Calendar.YEAR), calendarView.getCurrentPageDate().get(Calendar.MONTH) + 1);
+                this.viewModel.onCalendarPageChanged(calendarView.getCurrentPageDate().get(Calendar.YEAR), calendarView.getCurrentPageDate().get(Calendar.MONTH) + 1);
             });
             this.calendarView.setOnForwardPageChangeListener(() -> {
-                this.controller.onCalendarPageChanged(calendarView.getCurrentPageDate().get(Calendar.YEAR), calendarView.getCurrentPageDate().get(Calendar.MONTH) + 1);
+                this.viewModel.onCalendarPageChanged(calendarView.getCurrentPageDate().get(Calendar.YEAR), calendarView.getCurrentPageDate().get(Calendar.MONTH) + 1);
             });
             this.calendarView.setOnCalendarDayClickListener(new OnCalendarDayClickListener() {
                 @Override
@@ -171,12 +176,17 @@ public class MainActivity extends AppCompatActivity
                 }
             });
             this.calendarView.setOnDayClickListener((EventDay eventDay) -> {
-                controller.onDayClicked(eventDay);
+                DayType type = DayType.REGULAR_DAY;
+                if (eventDay != null && latestUiState != null) {
+                    String dateKey = CalendarUiState.dateKey(eventDay.getCalendar());
+                    type = latestUiState.dayTypeMap.getOrDefault(dateKey, DayType.REGULAR_DAY);
+                }
+                showDayDetails(eventDay, type);
             });
         }
         int year = calendarView.getCurrentPageDate().get(Calendar.YEAR);
         int month = calendarView.getCurrentPageDate().get(Calendar.MONTH) + 1;
-        this.controller.onCalendarPageChanged(year, month);
+        this.viewModel.onCalendarPageChanged(year, month);
         //displayContent();
         Log.i(TAG, "MainActivity.onCreate.end");
     }
@@ -196,7 +206,7 @@ public class MainActivity extends AppCompatActivity
         try {
             int year = calendarView.getCurrentPageDate().get(Calendar.YEAR);
             int month = calendarView.getCurrentPageDate().get(Calendar.MONTH) + 1;
-            this.controller.onCalendarPageChanged(year, month);
+            this.viewModel.onCalendarPageChanged(year, month);
             showWifiName(lastDetectedSSID == null ? "Unknown" : lastDetectedSSID);
         } catch (Exception ex) {
             Log.e(TAG, "error on initializeDisplayContent", ex);
@@ -313,39 +323,32 @@ public class MainActivity extends AppCompatActivity
         super.onDestroy();
     }
 
-    @Override
-    public void showWifiName(String name) {
+    private void showWifiName(String name) {
         TextView textView = (TextView) findViewById(R.id.text_view_currentWifi);
         textView.setText(String.format("Wifi: %s", name));
     }
 
-    @Override
-    public void showStatistics(int requiredDays, int nonWeekendHolidays, int officeDays, int wfaDays, int verifiedOfficeDays) {
-        TextView textView = null;
+    private void renderUiState(CalendarUiState state) {
+        this.latestUiState = state;
 
-        textView = (TextView) findViewById(R.id.text_view_requiredDays);
-        textView.setText("Required days: " + requiredDays);
+        CalendarView calendarView = findViewById(R.id.calendar);
+        calendarView.setEvents(state.events);
+
+        TextView textView = (TextView) findViewById(R.id.text_view_requiredDays);
+        textView.setText("Required days: " + state.requiredDays);
 
         textView = (TextView) findViewById(R.id.text_view_holidays);
-        textView.setText("Holidays: " + nonWeekendHolidays);
+        textView.setText("Holidays: " + state.nonWeekendHolidays);
 
         textView = (TextView) findViewById(R.id.text_view_attendedDays);
-        textView.setText("Office: " + (officeDays + wfaDays + verifiedOfficeDays));
+        textView.setText("Office: " + (state.officeDays + state.wfaDays + state.verifiedOfficeDays));
 
         textView = (TextView) findViewById(R.id.text_view_daysToComplete);
-        int remaining = requiredDays - (officeDays  + verifiedOfficeDays + nonWeekendHolidays);
+        int remaining = state.requiredDays - (state.officeDays + state.verifiedOfficeDays + state.nonWeekendHolidays);
         textView.setText("Remaining: " + remaining);
-
     }
 
-    @Override
-    public void showEvents(List<EventDay> events) {
-        CalendarView calendarView = findViewById(R.id.calendar);
-        calendarView.setEvents(events);
-    }
-
-    @Override
-    public void showDayDetails(EventDay eventDay, DayType type) {
+    private void showDayDetails(EventDay eventDay, DayType type) {
         Log.i(TAG, String.valueOf(eventDay.getCalendar().get(Calendar.DAY_OF_MONTH)));
         Intent intent = new Intent(getApplicationContext(), DayTypeActivity.class);
         Bundle options = new Bundle();

@@ -16,6 +16,7 @@
 
 
     <application android:allowBackup="true"
+        android:name=".CheckinApplication"
         android:icon="@mipmap/here_icon"
         android:label="@string/app_name"
         android:fullBackupContent="@xml/backup_rules"

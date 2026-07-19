@@ -2,6 +2,9 @@ package com.jwerba.checkin.storage;
 
 import android.content.Context;
 
+import androidx.lifecycle.LiveData;
+import androidx.lifecycle.Transformations;
+
 import com.jwerba.checkin.model.Day;
 import com.jwerba.checkin.model.DayType;
 
@@ -49,6 +52,22 @@ public class DataManager {
             }
             return inMemoryList;
         }
+    }
+
+    /**
+     * Reactive counterpart to {@link #getAll()}: emits whenever the
+     * underlying Room table changes, regardless of which thread/component
+     * wrote it (e.g. DetectionWorker running in the background), so
+     * observers don't need to manually re-fetch after a write.
+     */
+    public LiveData<List<Day>> getAllLiveData() {
+        return Transformations.map(dayDao.observeAll(), entities -> {
+            List<Day> days = new ArrayList<>();
+            for (DayEntity entity : entities) {
+                days.add(new Day(LocalDate.ofEpochDay(entity.id), DayType.fromId(entity.type)));
+            }
+            return days;
+        });
     }
 
     public void add(Day day) {
