@@ -46,7 +46,7 @@ public class GeoFencingDetectionStrategy implements DetectionStrategy {
                     // Set the request ID of the geofence. This is a string to identify this
                     // geofence.
                     .setRequestId("fence01")
-                    .setCircularRegion(-34.7814184, -55.970872, 500)
+                    .setCircularRegion(-34.780036, -55.972337, 500)
                     .setExpirationDuration(Geofence.NEVER_EXPIRE)
                     .setTransitionTypes(Geofence.GEOFENCE_TRANSITION_ENTER | Geofence.GEOFENCE_TRANSITION_EXIT | Geofence.GEOFENCE_TRANSITION_DWELL)
                     .setLoiteringDelay(5000)
