@@ -19,16 +19,22 @@ public abstract class CheckinDatabase extends RoomDatabase {
     public abstract DayDao dayDao();
 
     /**
-     * The legacy SQLiteOpenHelper-based storage left existing installs on
-     * DB version 1 with a "dates" table already matching this entity's
-     * shape (id INTEGER PRIMARY KEY, type INTEGER). This migration is a
-     * deliberate no-op so Room adopts that table as-is instead of wiping
-     * user data via fallbackToDestructiveMigration().
+     * The legacy SQLiteOpenHelper-based storage left existing installs on DB
+     * version 1 with "CREATE TABLE dates(id INTEGER PRIMARY KEY, type
+     * INTEGER)" — no explicit NOT NULL. Room always generates NOT NULL for
+     * its columns, so a plain no-op migration fails Room's schema
+     * validation (PRAGMA table_info reports notnull=0 for both columns on
+     * the legacy table). SQLite has no ALTER COLUMN, so this uses the
+     * standard rebuild-and-copy pattern to reach the exact schema Room
+     * expects without losing any existing rows.
      */
     static final Migration MIGRATION_1_2 = new Migration(1, 2) {
         @Override
         public void migrate(@NonNull SupportSQLiteDatabase database) {
-            // no schema change needed, see class javadoc above
+            database.execSQL("ALTER TABLE dates RENAME TO dates_old");
+            database.execSQL("CREATE TABLE dates (id INTEGER NOT NULL, type INTEGER NOT NULL, PRIMARY KEY(id))");
+            database.execSQL("INSERT INTO dates (id, type) SELECT id, type FROM dates_old WHERE id IS NOT NULL AND type IS NOT NULL");
+            database.execSQL("DROP TABLE dates_old");
         }
     };
 
