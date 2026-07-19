@@ -99,4 +99,53 @@
 
     <string name="action_share">Share</string>
     <string name="action_reply">Reply</string>
+
+    <!-- Main calendar screen -->
+    <string name="stats_required_days_format">Required days: %1$d</string>
+    <string name="stats_holidays_format">Holidays: %1$d</string>
+    <string name="stats_office_format">Office: %1$d</string>
+    <string name="stats_remaining_format">Remaining: %1$d</string>
+    <string name="wifi_name_format">Wifi: %1$s</string>
+    <string name="wifi_name_unknown">Unknown</string>
+
+    <!-- Navigation drawer -->
+    <string name="nav_item_notes">Notes</string>
+    <string name="nav_item_courses">Courses</string>
+    <string name="nav_item_communicate">Communicate</string>
+    <string name="nav_item_share">Share</string>
+    <string name="nav_item_send">Send</string>
+
+    <!-- Navigation drawer header placeholders (overwritten at runtime from settings) -->
+    <string name="nav_header_placeholder_name">Android Studio</string>
+    <string name="nav_header_placeholder_email">android.studio@android.com</string>
+
+    <!-- Checkin-detected notification -->
+    <string name="checkin_notification_channel_name">Office check-in</string>
+    <string name="checkin_notification_channel_description">Notifications about detected office check-ins</string>
+    <string name="checkin_notification_content_title">Office check-in detected</string>
+    <string name="checkin_notification_content_text">You\'re marked as present today</string>
+    <string name="checkin_notification_big_content_title">Checkin</string>
+    <string name="checkin_notification_summary_text">Checkin</string>
+    <string name="checkin_notification_big_text">A detection strategy confirmed you\'re at the office. Today was automatically marked as a verified office day.</string>
+
+    <!-- Shake Detector notification (legacy/unrelated feature, see helpers.CustomNotificationBuilder#noty) -->
+    <string name="shake_detector_channel_name">Shake Detector</string>
+    <string name="shake_detector_channel_description">Notifications for Shake detector</string>
+    <string name="shake_detector_content_title">Shake Detector</string>
+    <string name="shake_detector_content_text_format">Shake Force: %1$s speed= %2$s</string>
+
+    <!-- Settings headers -->
+    <string name="pref_header_wifi">Wifi Configuration</string>
+    <string name="pref_header_calendar_sync">Google Calendar Sync</string>
+
+    <!-- Day type picker -->
+    <string name="day_type_office">Mark as office day</string>
+    <string name="day_type_wfa">Mark as work from anywhere day</string>
+    <string name="day_type_regular">Mark as regular day</string>
+    <string name="day_type_holiday">Mark as holiday</string>
+    <string name="day_type_verified_office">Mark as verified office day</string>
+
+    <!-- Accessibility -->
+    <string name="app_logo_content_description">App logo</string>
+    <string name="fab_add_content_description">Add</string>
 </resources>

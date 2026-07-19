@@ -128,7 +128,12 @@ public class MainActivity extends AppCompatActivity
             @Override
             public void onDetected(Class<? extends DetectionStrategy> detectionStrategy, Map<String, String> context) {
                 CustomNotificationBuilder notificationBuilder = new CustomNotificationBuilder(ctx);
-                notificationBuilder.notify(this.getClass(), "bigText", "bigContentTitle", "summaryText","contentTitle", "contentText");
+                notificationBuilder.notify(this.getClass(),
+                        getString(R.string.checkin_notification_big_text),
+                        getString(R.string.checkin_notification_big_content_title),
+                        getString(R.string.checkin_notification_summary_text),
+                        getString(R.string.checkin_notification_content_title),
+                        getString(R.string.checkin_notification_content_text));
                 notificationBuilder.noty();
             }
         });
@@ -207,7 +212,7 @@ public class MainActivity extends AppCompatActivity
             int year = calendarView.getCurrentPageDate().get(Calendar.YEAR);
             int month = calendarView.getCurrentPageDate().get(Calendar.MONTH) + 1;
             this.viewModel.onCalendarPageChanged(year, month);
-            showWifiName(lastDetectedSSID == null ? "Unknown" : lastDetectedSSID);
+            showWifiName(lastDetectedSSID == null ? getString(R.string.wifi_name_unknown) : lastDetectedSSID);
         } catch (Exception ex) {
             Log.e(TAG, "error on initializeDisplayContent", ex);
         }
@@ -325,7 +330,7 @@ public class MainActivity extends AppCompatActivity
 
     private void showWifiName(String name) {
         TextView textView = (TextView) findViewById(R.id.text_view_currentWifi);
-        textView.setText(String.format("Wifi: %s", name));
+        textView.setText(getString(R.string.wifi_name_format, name));
     }
 
     private void renderUiState(CalendarUiState state) {
@@ -335,17 +340,17 @@ public class MainActivity extends AppCompatActivity
         calendarView.setEvents(state.events);
 
         TextView textView = (TextView) findViewById(R.id.text_view_requiredDays);
-        textView.setText("Required days: " + state.requiredDays);
+        textView.setText(getString(R.string.stats_required_days_format, state.requiredDays));
 
         textView = (TextView) findViewById(R.id.text_view_holidays);
-        textView.setText("Holidays: " + state.nonWeekendHolidays);
+        textView.setText(getString(R.string.stats_holidays_format, state.nonWeekendHolidays));
 
         textView = (TextView) findViewById(R.id.text_view_attendedDays);
-        textView.setText("Office: " + (state.officeDays + state.wfaDays + state.verifiedOfficeDays));
+        textView.setText(getString(R.string.stats_office_format, state.officeDays + state.wfaDays + state.verifiedOfficeDays));
 
         textView = (TextView) findViewById(R.id.text_view_daysToComplete);
         int remaining = state.requiredDays - (state.officeDays + state.verifiedOfficeDays + state.nonWeekendHolidays);
-        textView.setText("Remaining: " + remaining);
+        textView.setText(getString(R.string.stats_remaining_format, remaining));
     }
 
     private void showDayDetails(EventDay eventDay, DayType type) {

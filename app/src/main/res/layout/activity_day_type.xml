@@ -4,76 +4,82 @@
     xmlns:tools="http://schemas.android.com/tools"
     android:layout_width="wrap_content"
     android:layout_height="wrap_content"
-    android:layout_gravity="center"
-    android:layout_centerVertical="true"
+    android:background="@color/day_type_picker_background"
     tools:context=".activities.DayTypeActivity">
 
-    <LinearLayout
-        tools:ignore="MissingConstraints"
-        android:background="#d8dff2"
-        android:layout_height="200dip"
-        android:orientation="horizontal"
-        android:layout_width="wrap_content">
+    <ImageButton
+        android:id="@+id/imageButtonOffice"
+        android:layout_width="64dp"
+        android:layout_height="70dp"
+        android:layout_margin="4dp"
+        android:adjustViewBounds="true"
+        android:background="@android:color/transparent"
+        android:contentDescription="@string/day_type_office"
+        android:scaleType="fitCenter"
+        android:src="@drawable/office"
+        app:layout_constraintBottom_toBottomOf="parent"
+        app:layout_constraintEnd_toStartOf="@id/imageButtonWFA"
+        app:layout_constraintStart_toStartOf="parent"
+        app:layout_constraintTop_toTopOf="parent" />
 
-        <ImageButton
-            android:id="@+id/imageButtonOffice"
-            android:layout_width="180sp"
-            android:layout_height="70sp"
-            android:layout_margin="2dp"
-            android:layout_weight="1"
-            android:layout_gravity="center"
-            android:background="@android:color/transparent"
-            android:scaleType="fitCenter"
-            android:src="@drawable/office"
-            android:adjustViewBounds="true"
-            />
+    <ImageButton
+        android:id="@+id/imageButtonWFA"
+        android:layout_width="64dp"
+        android:layout_height="70dp"
+        android:layout_margin="4dp"
+        android:adjustViewBounds="true"
+        android:background="@android:color/transparent"
+        android:contentDescription="@string/day_type_wfa"
+        android:scaleType="fitCenter"
+        android:src="@drawable/wfa"
+        app:layout_constraintBottom_toBottomOf="parent"
+        app:layout_constraintEnd_toStartOf="@id/imageButtonNone"
+        app:layout_constraintStart_toEndOf="@id/imageButtonOffice"
+        app:layout_constraintTop_toTopOf="parent" />
 
-        <ImageButton
-            android:id="@+id/imageButtonWFA"
-            android:layout_width="180sp"
-            android:layout_height="70sp"
-            android:layout_weight="1"
-            android:adjustViewBounds="true"
-            android:scaleType="fitCenter"
-            android:src="@drawable/wfa"
-            android:layout_margin="2dp"
-            android:layout_gravity="center"
-            android:background="@android:color/transparent"
-            />
+    <ImageButton
+        android:id="@+id/imageButtonNone"
+        android:layout_width="64dp"
+        android:layout_height="70dp"
+        android:layout_margin="4dp"
+        android:adjustViewBounds="true"
+        android:background="@android:color/transparent"
+        android:contentDescription="@string/day_type_regular"
+        android:scaleType="fitCenter"
+        android:src="@drawable/regular"
+        app:layout_constraintBottom_toBottomOf="parent"
+        app:layout_constraintEnd_toStartOf="@id/imageButtonHoliday"
+        app:layout_constraintStart_toEndOf="@id/imageButtonWFA"
+        app:layout_constraintTop_toTopOf="parent" />
 
-        <ImageButton
-            android:id="@+id/imageButtonNone"
-            android:layout_width="180sp"
-            android:layout_height="70sp"
-            android:layout_margin="5dp"
-            android:layout_weight="1"
-            android:scaleType="fitCenter"
-            android:src="@drawable/regular"
-            android:background="@android:color/transparent"
-            android:layout_gravity="center"
-            />
-        <ImageButton
-            android:id="@+id/imageButtonHoliday"
-            android:layout_width="180sp"
-            android:layout_height="70sp"
-            android:layout_margin="5dp"
-            android:layout_weight="1"
-            android:scaleType="fitCenter"
-            android:src="@drawable/nonworking"
-            android:layout_gravity="center"
-            android:background="@android:color/transparent"
-            />
+    <ImageButton
+        android:id="@+id/imageButtonHoliday"
+        android:layout_width="64dp"
+        android:layout_height="70dp"
+        android:layout_margin="4dp"
+        android:adjustViewBounds="true"
+        android:background="@android:color/transparent"
+        android:contentDescription="@string/day_type_holiday"
+        android:scaleType="fitCenter"
+        android:src="@drawable/nonworking"
+        app:layout_constraintBottom_toBottomOf="parent"
+        app:layout_constraintEnd_toStartOf="@id/imageButtonOfficeVerified"
+        app:layout_constraintStart_toEndOf="@id/imageButtonNone"
+        app:layout_constraintTop_toTopOf="parent" />
 
-        <ImageButton
-            android:id="@+id/imageButtonOfficeVerified"
-            android:layout_width="180sp"
-            android:layout_height="70sp"
-            android:layout_gravity="center"
-            android:layout_margin="5dp"
-            android:layout_weight="1"
-            android:background="@android:color/transparent"
-            android:scaleType="fitCenter"
-            android:src="@drawable/office_verified" />
-    </LinearLayout>
+    <ImageButton
+        android:id="@+id/imageButtonOfficeVerified"
+        android:layout_width="64dp"
+        android:layout_height="70dp"
+        android:layout_margin="4dp"
+        android:adjustViewBounds="true"
+        android:background="@android:color/transparent"
+        android:contentDescription="@string/day_type_verified_office"
+        android:scaleType="fitCenter"
+        android:src="@drawable/office_verified"
+        app:layout_constraintBottom_toBottomOf="parent"
+        app:layout_constraintEnd_toEndOf="parent"
+        app:layout_constraintStart_toEndOf="@id/imageButtonHoliday"
+        app:layout_constraintTop_toTopOf="parent" />
 
 </androidx.constraintlayout.widget.ConstraintLayout>
