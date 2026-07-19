@@ -2,7 +2,8 @@ package com.jwerba.checkin.settings;
 
 import android.content.Context;
 import android.content.SharedPreferences;
-import android.preference.PreferenceManager;
+
+import androidx.preference.PreferenceManager;
 
 public class ConfigurationSettings {
     private static ConfigurationSettings ourInstance = null;

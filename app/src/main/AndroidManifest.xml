@@ -35,12 +35,9 @@
         </activity>
         <activity
             android:name=".activities.SettingsActivity"
+            android:exported="false"
             android:label="@string/title_activity_settings"
-            android:parentActivityName=".activities.MainActivity">
-            <meta-data
-                android:name="android.support.PARENT_ACTIVITY"
-                android:value="com.jwerba.checkin.activities.MainActivity" />
-        </activity>
+            android:parentActivityName=".activities.MainActivity" />
         <activity
             android:name=".activities.DayTypeActivity"
             android:exported="false"
