@@ -52,8 +52,9 @@ public class CustomNotificationBuilder {
 
         if (Build.VERSION.SDK_INT >= Build.VERSION_CODES.O) {
 
-            NotificationChannel channel = new NotificationChannel(channelId,"Channel human readable title", NotificationManager.IMPORTANCE_HIGH);
-            channel.setDescription("Endless Service channel");
+            NotificationChannel channel = new NotificationChannel(channelId,
+                    this.context.getString(R.string.checkin_notification_channel_name), NotificationManager.IMPORTANCE_HIGH);
+            channel.setDescription(this.context.getString(R.string.checkin_notification_channel_description));
             channel.enableLights(true);
             channel.setLightColor(Color.RED);
             channel.enableVibration(true);
@@ -63,22 +64,6 @@ public class CustomNotificationBuilder {
         }
         notificationCounter++;
         mNotificationManager.notify(notificationCounter, mBuilder.build());
-
-
-        //************************
-        NotificationCompat.Builder builder = new NotificationCompat.Builder(context, channelId)
-                .setSmallIcon(R.drawable.ic_stat_reminder)
-                .setContentTitle("My notification")
-                .setContentText("Much longer text that cannot fit one line...")
-                .setStyle(new NotificationCompat.BigTextStyle()
-                        .bigText("Much longer text that cannot fit one line..."))
-                .setPriority(NotificationCompat.PRIORITY_DEFAULT);
-        mBuilder.setChannelId(channelId);
-        notificationCounter++;
-        mNotificationManager.notify(notificationCounter, builder.build());
-
-        //************************
-
     }
 
     public void noty(){
@@ -91,8 +76,8 @@ public class CustomNotificationBuilder {
         Uri defaultSoundUri = RingtoneManager.getDefaultUri(RingtoneManager.TYPE_NOTIFICATION);
         NotificationCompat.Builder notificationBuilder = new NotificationCompat.Builder(context)
                 .setColor(Color.CYAN)
-                .setContentTitle("Shake Detector")
-                .setContentText(" Shake Force: " + force + " speed= " + speed)
+                .setContentTitle(context.getString(R.string.shake_detector_content_title))
+                .setContentText(context.getString(R.string.shake_detector_content_text_format, force, speed))
                 .setAutoCancel(true)
                 .setSmallIcon(R.mipmap.here_icon_2)
                 .setDefaults(Notification.DEFAULT_ALL)
@@ -114,14 +99,14 @@ public class CustomNotificationBuilder {
         notificationManager.notify(notificationId, notificationBuilder.build());
     }
 
-    public static String CHANNEL_ID = "shake_detector_3";
-    public static String name = "Shake Detector";
-    public static String description = "Notifications for Shake detector";
+    public static final String CHANNEL_ID = "shake_detector_3";
+
     @TargetApi(26)
-    public static void createChannel(NotificationManager notificationManager, NotificationCompat.Builder builder) {
+    public void createChannel(NotificationManager notificationManager, NotificationCompat.Builder builder) {
         int importance = NotificationManager.IMPORTANCE_HIGH;
-        NotificationChannel mChannel = new NotificationChannel(CHANNEL_ID, name, importance);
-        mChannel.setDescription(description);
+        NotificationChannel mChannel = new NotificationChannel(CHANNEL_ID,
+                context.getString(R.string.shake_detector_channel_name), importance);
+        mChannel.setDescription(context.getString(R.string.shake_detector_channel_description));
         mChannel.enableLights(true);
         mChannel.setLightColor(Color.BLUE);
         mChannel.setLockscreenVisibility(Notification.VISIBILITY_PUBLIC);

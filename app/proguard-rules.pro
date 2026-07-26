@@ -1,25 +1,30 @@
 # Add project specific ProGuard rules here.
-# By default, the flags in this file are appended to flags specified
-# in C:\Users\Jim\AppData\Local\Android\Sdk/tools/proguard/proguard-android.txt
 # You can edit the include path and order by changing the proguardFiles
 # directive in build.gradle.
 #
 # For more details, see
 #   http://developer.android.com/guide/developing/tools/proguard.html
 
-# Add any project specific keep options here:
+# Keep stack traces useful in crash reports from a minified release build.
+-keepattributes SourceFile,LineNumberTable
 
-# If your project uses WebView with JS, uncomment the following
-# and specify the fully qualified class name to the JavaScript interface
-# class:
-#-keepclassmembers class fqcn.of.javascript.interface.for.webview {
-#   public *;
-#}
+# WorkManager's default WorkerFactory instantiates Workers reflectively by
+# class name (read back from its persisted work database), so our Worker
+# subclass and its (Context, WorkerParameters) constructor must survive
+# shrinking/obfuscation. Room, Hilt/Dagger, AndroidX Preference, WorkManager
+# itself, and the material-calendar-view custom view (kept automatically by
+# AGP because it's referenced by tag name in a layout) all ship their own
+# consumer ProGuard rules and don't need manual rules here.
+-keep class com.jwerba.checkin.DetectionWorker {
+    public <init>(android.content.Context, androidx.work.WorkerParameters);
+}
 
-# Uncomment this to preserve the line number information for
-# debugging stack traces.
-#-keepattributes SourceFile,LineNumberTable
-
-# If you keep the line number information, uncomment this to
-# hide the original source file name.
-#-renamesourcefileattribute SourceFile
+# SettingsActivity's category fragments are only referenced by fully
+# qualified class name in pref_headers.xml (app:fragment="..."), resolved
+# at runtime via FragmentFactory/Class.forName — R8 can't see that string as
+# a class reference, so without this they get stripped (confirmed by an
+# actual ClassNotFoundException crash when opening any settings category in
+# a minified build).
+-keep class com.jwerba.checkin.activities.SettingsActivity$*Fragment {
+    public <init>();
+}

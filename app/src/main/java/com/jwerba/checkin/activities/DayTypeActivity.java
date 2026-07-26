@@ -20,7 +20,14 @@ public class DayTypeActivity extends Activity {
 
 
         String dayTypeString = this.getIntent().getStringExtra("dayType");
-        DayType dayType = Enum.valueOf(DayType.class, dayTypeString);
+        DayType dayType = DayType.REGULAR_DAY;
+        if (dayTypeString != null) {
+            try {
+                dayType = Enum.valueOf(DayType.class, dayTypeString);
+            } catch (IllegalArgumentException ex) {
+                dayType = DayType.REGULAR_DAY;
+            }
+        }
         setupEvents(dayType);
     }
 
