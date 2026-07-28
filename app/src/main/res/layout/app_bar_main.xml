@@ -12,29 +12,29 @@
     >
 
 
+    <!--
+      specs/004-visual-identity/: no AppBarOverlay theme and no colorPrimary
+      background — the approved design keeps the app bar plain/transparent
+      over the page background (see the closed mockup's .app-bar rule, which
+      never sets a background), with icon/text following the normal
+      light/dark on-surface colors instead of a fixed light-on-dark overlay.
+    -->
     <com.google.android.material.appbar.AppBarLayout
         android:layout_width="match_parent"
         android:layout_height="wrap_content"
-        android:theme="@style/AppTheme.AppBarOverlay">
+        android:background="?attr/colorSurface"
+        android:elevation="0dp">
 
         <androidx.appcompat.widget.Toolbar
             android:id="@+id/toolbar"
             android:layout_width="match_parent"
             android:layout_height="?attr/actionBarSize"
-            android:background="?attr/colorPrimary"
-            app:popupTheme="@style/AppTheme.PopupOverlay" />
+            android:background="?attr/colorSurface"
+            app:titleTextColor="@color/on_surface" />
 
     </com.google.android.material.appbar.AppBarLayout>
 
     <include layout="@layout/content_main" />
 
 </LinearLayout>
-    <com.google.android.material.floatingactionbutton.FloatingActionButton
-        android:id="@+id/fab"
-        style="@style/AddFab"
-        android:layout_width="wrap_content"
-        android:layout_height="wrap_content"
-        android:layout_gravity="bottom|end"
-        android:layout_margin="@dimen/fab_margin"
-        android:contentDescription="@string/fab_add_content_description" />
 </androidx.coordinatorlayout.widget.CoordinatorLayout>

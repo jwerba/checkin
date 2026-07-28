@@ -78,3 +78,9 @@ google-services.json
 CLAUDE.local.md
 .claude/**
 CLAUDE.md
+.agents/**
+skills-lock.json
+
+# spec-kit
+.specify/**
+specs/**

@@ -17,7 +17,8 @@
 
     <application android:allowBackup="true"
         android:name=".CheckinApplication"
-        android:icon="@mipmap/here_icon"
+        android:icon="@mipmap/ic_launcher"
+        android:roundIcon="@mipmap/ic_launcher_round"
         android:label="@string/app_name"
         android:fullBackupContent="@xml/backup_rules"
         android:dataExtractionRules="@xml/data_extraction_rules"
@@ -34,14 +35,15 @@
             </intent-filter>
         </activity>
         <activity
-            android:name=".activities.SettingsActivity"
-            android:exported="false"
-            android:label="@string/title_activity_settings"
-            android:parentActivityName=".activities.MainActivity" />
-        <activity
             android:name=".activities.DayTypeActivity"
             android:exported="false"
             android:theme="@android:style/Theme.Dialog" />
+        <activity
+            android:name=".activities.GeneralActivity"
+            android:exported="false"
+            android:label="@string/title_activity_general"
+            android:theme="@style/AppTheme.NoActionBar"
+            android:parentActivityName=".activities.MainActivity" />
 
         <receiver android:name=".geolocation.GeofenceBroadcastReceiver" android:enabled="true"
             android:exported="false">

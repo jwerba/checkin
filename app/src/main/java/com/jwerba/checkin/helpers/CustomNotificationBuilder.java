@@ -79,7 +79,7 @@ public class CustomNotificationBuilder {
                 .setContentTitle(context.getString(R.string.shake_detector_content_title))
                 .setContentText(context.getString(R.string.shake_detector_content_text_format, force, speed))
                 .setAutoCancel(true)
-                .setSmallIcon(R.mipmap.here_icon_2)
+                .setSmallIcon(R.mipmap.ic_launcher)
                 .setDefaults(Notification.DEFAULT_ALL)
                 .setSound(defaultSoundUri)
                 .setVibrate(new long[]{1000, 1000, 1000, 1000, 1000})

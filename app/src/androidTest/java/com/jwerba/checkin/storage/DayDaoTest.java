@@ -47,41 +47,41 @@ public class DayDaoTest {
     public void upsert_thenGetAll_returnsTheInsertedRow() {
         DayEntity entity = new DayEntity();
         entity.id = 20653;
-        entity.type = 3; // VERIFIED_OFFICE_DAY
+        entity.type = "core.office";
 
         dao.upsert(entity);
         List<DayEntity> all = dao.getAll();
 
         assertThat(all).hasSize(1);
         assertThat(all.get(0).id).isEqualTo(20653);
-        assertThat(all.get(0).type).isEqualTo(3);
+        assertThat(all.get(0).type).isEqualTo("core.office");
     }
 
     @Test
     public void upsert_withSameIdReplacesTheExistingRow() {
         DayEntity first = new DayEntity();
         first.id = 20653;
-        first.type = 0; // OFFICE_DAY
+        first.type = "core.office";
         dao.upsert(first);
 
         DayEntity updated = new DayEntity();
         updated.id = 20653;
-        updated.type = 1; // WFA_DAY
+        updated.type = "core.holiday";
         dao.upsert(updated);
 
         List<DayEntity> all = dao.getAll();
         assertThat(all).hasSize(1);
-        assertThat(all.get(0).type).isEqualTo(1);
+        assertThat(all.get(0).type).isEqualTo("core.holiday");
     }
 
     @Test
     public void deleteById_removesOnlyTheMatchingRow() {
         DayEntity keep = new DayEntity();
         keep.id = 1;
-        keep.type = 0;
+        keep.type = "core.office";
         DayEntity remove = new DayEntity();
         remove.id = 2;
-        remove.type = 0;
+        remove.type = "core.office";
         dao.upsert(keep);
         dao.upsert(remove);
 
@@ -90,5 +90,19 @@ public class DayDaoTest {
         List<DayEntity> all = dao.getAll();
         assertThat(all).hasSize(1);
         assertThat(all.get(0).id).isEqualTo(1);
+    }
+
+    /** FR-007: an unrecognized type string is stored as-is, not rejected. */
+    @Test
+    public void upsert_withUnrecognizedType_isStoredWithoutModification() {
+        DayEntity entity = new DayEntity();
+        entity.id = 30000;
+        entity.type = "plugins.travel.worktravel";
+
+        dao.upsert(entity);
+
+        List<DayEntity> all = dao.getAll();
+        assertThat(all).hasSize(1);
+        assertThat(all.get(0).type).isEqualTo("plugins.travel.worktravel");
     }
 }

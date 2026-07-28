@@ -16,40 +16,10 @@
         android:background="@android:color/transparent"
         android:contentDescription="@string/day_type_office"
         android:scaleType="fitCenter"
-        android:src="@drawable/office"
-        app:layout_constraintBottom_toBottomOf="parent"
-        app:layout_constraintEnd_toStartOf="@id/imageButtonWFA"
-        app:layout_constraintStart_toStartOf="parent"
-        app:layout_constraintTop_toTopOf="parent" />
-
-    <ImageButton
-        android:id="@+id/imageButtonWFA"
-        android:layout_width="64dp"
-        android:layout_height="70dp"
-        android:layout_margin="4dp"
-        android:adjustViewBounds="true"
-        android:background="@android:color/transparent"
-        android:contentDescription="@string/day_type_wfa"
-        android:scaleType="fitCenter"
-        android:src="@drawable/wfa"
-        app:layout_constraintBottom_toBottomOf="parent"
-        app:layout_constraintEnd_toStartOf="@id/imageButtonNone"
-        app:layout_constraintStart_toEndOf="@id/imageButtonOffice"
-        app:layout_constraintTop_toTopOf="parent" />
-
-    <ImageButton
-        android:id="@+id/imageButtonNone"
-        android:layout_width="64dp"
-        android:layout_height="70dp"
-        android:layout_margin="4dp"
-        android:adjustViewBounds="true"
-        android:background="@android:color/transparent"
-        android:contentDescription="@string/day_type_regular"
-        android:scaleType="fitCenter"
-        android:src="@drawable/regular"
+        android:src="@drawable/ic_day_marker_filled"
         app:layout_constraintBottom_toBottomOf="parent"
         app:layout_constraintEnd_toStartOf="@id/imageButtonHoliday"
-        app:layout_constraintStart_toEndOf="@id/imageButtonWFA"
+        app:layout_constraintStart_toStartOf="parent"
         app:layout_constraintTop_toTopOf="parent" />
 
     <ImageButton
@@ -61,22 +31,22 @@
         android:background="@android:color/transparent"
         android:contentDescription="@string/day_type_holiday"
         android:scaleType="fitCenter"
-        android:src="@drawable/nonworking"
+        android:src="@drawable/ic_day_marker_outlined"
         app:layout_constraintBottom_toBottomOf="parent"
-        app:layout_constraintEnd_toStartOf="@id/imageButtonOfficeVerified"
-        app:layout_constraintStart_toEndOf="@id/imageButtonNone"
+        app:layout_constraintEnd_toStartOf="@id/imageButtonClear"
+        app:layout_constraintStart_toEndOf="@id/imageButtonOffice"
         app:layout_constraintTop_toTopOf="parent" />
 
     <ImageButton
-        android:id="@+id/imageButtonOfficeVerified"
+        android:id="@+id/imageButtonClear"
         android:layout_width="64dp"
         android:layout_height="70dp"
         android:layout_margin="4dp"
         android:adjustViewBounds="true"
         android:background="@android:color/transparent"
-        android:contentDescription="@string/day_type_verified_office"
+        android:contentDescription="@string/day_type_clear"
         android:scaleType="fitCenter"
-        android:src="@drawable/office_verified"
+        android:src="@drawable/regular"
         app:layout_constraintBottom_toBottomOf="parent"
         app:layout_constraintEnd_toEndOf="parent"
         app:layout_constraintStart_toEndOf="@id/imageButtonHoliday"

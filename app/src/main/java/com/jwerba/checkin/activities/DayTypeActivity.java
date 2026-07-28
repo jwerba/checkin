@@ -3,14 +3,21 @@ package com.jwerba.checkin.activities;
 import android.app.Activity;
 import android.content.Intent;
 import android.os.Bundle;
-import android.view.View;
 import android.view.Window;
 import android.widget.ImageButton;
 
-import com.jwerba.checkin.model.DayType;
+import com.jwerba.checkin.model.HolidayDay;
+import com.jwerba.checkin.model.OfficeDay;
 import com.jwerba.checkin.R;
 
 public class DayTypeActivity extends Activity {
+
+    /**
+     * Sentinel value for the "dayType" result extra meaning "remove this
+     * day's marking" — see MainActivity.onActivityResult / DataManager
+     * .CLEAR_SELECTION, which must keep matching this literal.
+     */
+    public static final String ACTION_CLEAR = "clear";
 
     @Override
     protected void onCreate(Bundle savedInstanceState) {
@@ -18,91 +25,40 @@ public class DayTypeActivity extends Activity {
         requestWindowFeature(Window.FEATURE_NO_TITLE);
         setContentView(R.layout.activity_day_type);
 
-
-        String dayTypeString = this.getIntent().getStringExtra("dayType");
-        DayType dayType = DayType.REGULAR_DAY;
-        if (dayTypeString != null) {
-            try {
-                dayType = Enum.valueOf(DayType.class, dayTypeString);
-            } catch (IllegalArgumentException ex) {
-                dayType = DayType.REGULAR_DAY;
-            }
-        }
-        setupEvents(dayType);
+        String currentTypeId = this.getIntent().getStringExtra("dayType");
+        setupEvents(currentTypeId);
     }
 
-    private void setupEvents(DayType dayType) {
+    private void setupEvents(String currentTypeId) {
         Intent returnIntent = new Intent();
-        returnIntent.putExtra("dayType", dayType.getCode());
         returnIntent.putExtra("date", this.getIntent().getLongExtra("date", 0));
         setResult(Activity.RESULT_CANCELED, returnIntent);
 
-        ImageButton imageButtonHoliday = (ImageButton)findViewById(R.id.imageButtonHoliday);
-        imageButtonHoliday.setOnClickListener(new View.OnClickListener() {
-            @Override
-            public void onClick(View v) {
-                returnIntent.putExtra("dayType", DayType.HOLIDAY_DAY.getCode());
-                setResult(Activity.RESULT_OK, returnIntent);
-                finish();
-            }
+        ImageButton imageButtonOffice = (ImageButton) findViewById(R.id.imageButtonOffice);
+        imageButtonOffice.setOnClickListener(v -> {
+            returnIntent.putExtra("dayType", OfficeDay.TYPE_ID.toStableId());
+            setResult(Activity.RESULT_OK, returnIntent);
+            finish();
         });
 
-        ImageButton imageButtonNone = (ImageButton)findViewById(R.id.imageButtonNone);
-        imageButtonNone.setOnClickListener(new View.OnClickListener() {
-            @Override
-            public void onClick(View v) {
-                returnIntent.putExtra("dayType", DayType.REGULAR_DAY.getCode());
-                setResult(Activity.RESULT_OK, returnIntent);
-                finish();
-            }
+        ImageButton imageButtonHoliday = (ImageButton) findViewById(R.id.imageButtonHoliday);
+        imageButtonHoliday.setOnClickListener(v -> {
+            returnIntent.putExtra("dayType", HolidayDay.TYPE_ID.toStableId());
+            setResult(Activity.RESULT_OK, returnIntent);
+            finish();
         });
 
-        ImageButton imageButtonWFA = (ImageButton)findViewById(R.id.imageButtonWFA);
-        imageButtonWFA.setOnClickListener(new View.OnClickListener() {
-            @Override
-            public void onClick(View v) {
-                returnIntent.putExtra("dayType", DayType.WFA_DAY.getCode());
-                setResult(Activity.RESULT_OK, returnIntent);
-                finish();
-            }
+        ImageButton imageButtonClear = (ImageButton) findViewById(R.id.imageButtonClear);
+        imageButtonClear.setOnClickListener(v -> {
+            returnIntent.putExtra("dayType", ACTION_CLEAR);
+            setResult(Activity.RESULT_OK, returnIntent);
+            finish();
         });
 
-        ImageButton imageButtonOffice = (ImageButton)findViewById(R.id.imageButtonOffice);
-        imageButtonOffice.setOnClickListener(new View.OnClickListener() {
-            @Override
-            public void onClick(View v) {
-                returnIntent.putExtra("dayType", DayType.OFFICE_DAY.getCode());
-                setResult(Activity.RESULT_OK, returnIntent);
-                finish();
-            }
-        });
-
-        ImageButton imageButtonOfficeVerified = (ImageButton)findViewById(R.id.imageButtonOfficeVerified);
-        imageButtonOfficeVerified.setOnClickListener(new View.OnClickListener() {
-            @Override
-            public void onClick(View v) {
-                returnIntent.putExtra("dayType", DayType.VERIFIED_OFFICE_DAY.getCode());
-                setResult(Activity.RESULT_OK, returnIntent);
-                finish();
-            }
-        });
-
-        switch (dayType){
-            case HOLIDAY_DAY:
-                imageButtonHoliday.setPressed(true);
-                break;
-            case OFFICE_DAY:
-                imageButtonOffice.setPressed(true);
-                break;
-            case REGULAR_DAY:
-                imageButtonNone.setPressed(true);
-                break;
-            case WFA_DAY:
-                imageButtonWFA.setPressed(true);
-                break;
-            case VERIFIED_OFFICE_DAY:
-                imageButtonOfficeVerified.setPressed(true);
-                break;
+        if (OfficeDay.TYPE_ID.toStableId().equals(currentTypeId)) {
+            imageButtonOffice.setPressed(true);
+        } else if (HolidayDay.TYPE_ID.toStableId().equals(currentTypeId)) {
+            imageButtonHoliday.setPressed(true);
         }
     }
 }

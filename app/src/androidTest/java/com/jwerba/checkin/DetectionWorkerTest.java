@@ -23,14 +23,12 @@ import java.time.LocalDate;
 import java.util.concurrent.ExecutionException;
 
 /**
- * Integration-style test for the write path that couldn't be reliably
- * confirmed manually on the real phone (Samsung's aggressive background
- * process freezing kept cutting the async write short before it could be
- * observed — see Fase 4 notes). Runs DetectionWorker for real against the
- * app's actual DetectionStrategyManager/DataManager singletons and the
- * real on-device database, seeding a known geofence state first so the
- * outcome is deterministic regardless of the test device's actual
- * location/WiFi.
+ * specs/001-day-model-refactor/ FR-005/SC-005: detection still runs and still
+ * reports whether it fired (DetectionRunner uses that for the notification),
+ * but no longer persists a day — "verified office" isn't a core type anymore,
+ * and the whole detection subsystem is deferred to a future plugin (roadmap
+ * step 8). This replaces the old assertion (from before that spec) that a
+ * VERIFIED_OFFICE_DAY row got written on a successful detection.
  */
 @RunWith(AndroidJUnit4.class)
 public class DetectionWorkerTest {
@@ -50,7 +48,7 @@ public class DetectionWorkerTest {
     }
 
     @Test
-    public void doWork_persistsVerifiedOfficeDayWhenGeofenceIsEntered() throws ExecutionException, InterruptedException {
+    public void doWork_reportsDetectedButDoesNotPersistAnyDay() throws ExecutionException, InterruptedException {
         DetectionWorker worker = TestListenableWorkerBuilder.from(context, DetectionWorker.class).build();
 
         ListenableWorker.Result result = worker.startWork().get();
@@ -58,13 +56,12 @@ public class DetectionWorkerTest {
         assertThat(result).isInstanceOf(ListenableWorker.Result.Success.class);
 
         DayDao dayDao = CheckinDatabase.getInstance(context).dayDao();
-        DayEntity todayRow = null;
+        boolean todayRowExists = false;
         for (DayEntity entity : dayDao.getAll()) {
             if (entity.id == todayEpochDay) {
-                todayRow = entity;
+                todayRowExists = true;
             }
         }
-        assertThat(todayRow).isNotNull();
-        assertThat(todayRow.type).isEqualTo(3); // VERIFIED_OFFICE_DAY
+        assertThat(todayRowExists).isFalse();
     }
 }

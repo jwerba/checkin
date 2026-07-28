@@ -14,7 +14,9 @@ import org.junit.Test;
 import org.junit.runner.RunWith;
 
 import java.io.File;
+import java.util.HashMap;
 import java.util.List;
+import java.util.Map;
 
 /**
  * Regression test for the Room migration bug found while testing on a real
@@ -39,18 +41,69 @@ public class CheckinDatabaseMigrationTest {
     }
 
     @Test
-    public void migration1To2_survivesTheLegacySchemaWithoutExplicitNotNull() {
+    public void migration1To2To3_survivesTheLegacySchemaWithoutExplicitNotNull() {
         createLegacyV1Database();
 
+        // CheckinDatabase now declares version 3, so a build() targets that
+        // version regardless of which single migration is registered — a
+        // very old (never-updated) install needs the full 1→2→3 chain.
         CheckinDatabase db = Room.databaseBuilder(context, CheckinDatabase.class, TEST_DB_NAME)
-                .addMigrations(CheckinDatabase.MIGRATION_1_2)
+                .addMigrations(CheckinDatabase.MIGRATION_1_2, CheckinDatabase.MIGRATION_2_3)
                 .build();
 
         List<DayEntity> rows = db.dayDao().getAll();
         db.close();
 
         assertThat(rows).hasSize(2);
+        Map<Long, String> typeById = new HashMap<>();
+        for (DayEntity entity : rows) {
+            typeById.put(entity.id, entity.type);
+        }
+        assertThat(typeById).containsEntry(20653L, "core.office");  // was OFFICE_DAY (0)
+        assertThat(typeById).containsEntry(20654L, "core.office");  // was VERIFIED_OFFICE_DAY (3)
     }
+
+    /**
+     * specs/001-day-model-refactor/: MIGRATION_2_3 collapses the legacy
+     * integer DayType ids (0=office, 1=WFA, 2=holiday, 3=verified office)
+     * into the two namespaced core ids that survive the refactor, dropping
+     * the anomalous -1 ("regular", never actually persisted by the app) —
+     * see data-model.md for the full mapping table. Run against a real v2
+     * database file (not MigrationTestHelper) to keep using the same
+     * lightweight pattern already established for MIGRATION_1_2 above.
+     */
+    @Test
+    public void migration2To3_collapsesLegacyTypesToTheNewNamespacedIds() {
+        createLegacyV2Database();
+
+        CheckinDatabase db = Room.databaseBuilder(context, CheckinDatabase.class, TEST_DB_NAME)
+                .addMigrations(CheckinDatabase.MIGRATION_1_2, CheckinDatabase.MIGRATION_2_3)
+                .build();
+
+        Map<Long, String> typeById = new HashMap<>();
+        for (DayEntity entity : db.dayDao().getAll()) {
+            typeById.put(entity.id, entity.type);
+        }
+        db.close();
+
+        assertThat(typeById).containsEntry(1L, "core.office");   // was OFFICE_DAY (0)
+        assertThat(typeById).containsEntry(2L, "core.office");   // was WFA_DAY (1)
+        assertThat(typeById).containsEntry(3L, "core.holiday");  // was HOLIDAY_DAY (2)
+        assertThat(typeById).containsEntry(4L, "core.office");   // was VERIFIED_OFFICE_DAY (3)
+        assertThat(typeById).doesNotContainKey(5L);              // was REGULAR_DAY (-1) — dropped, never real data
+        assertThat(typeById).hasSize(4);
+    }
+
+    // Atomicity (FR-009): not covered by a dedicated test here. A faithful
+    // test would need to force migrate() to throw partway through real
+    // execution and assert the pre-migration table survives — attempts at
+    // that ended up simulating a generic SQLite transaction rollback rather
+    // than exercising MIGRATION_2_3 itself, which would have been a
+    // misleading test (looks rigorous, proves nothing about this migration).
+    // Atomicity instead comes for free from the same mechanism MIGRATION_1_2
+    // already relies on in production: SQLiteOpenHelper runs onUpgrade
+    // (which is where Room invokes Migration.migrate()) inside a single
+    // transaction, so a mid-migration exception rolls back everything.
 
     private void createLegacyV1Database() {
         context.deleteDatabase(TEST_DB_NAME);
@@ -60,6 +113,20 @@ public class CheckinDatabaseMigrationTest {
         legacyDb.execSQL("INSERT INTO dates (id, type) VALUES (20653, 0)");
         legacyDb.execSQL("INSERT INTO dates (id, type) VALUES (20654, 3)");
         legacyDb.setVersion(1);
+        legacyDb.close();
+    }
+
+    private void createLegacyV2Database() {
+        context.deleteDatabase(TEST_DB_NAME);
+        File dbFile = context.getDatabasePath(TEST_DB_NAME);
+        SQLiteDatabase legacyDb = SQLiteDatabase.openOrCreateDatabase(dbFile, null);
+        legacyDb.execSQL("CREATE TABLE dates (id INTEGER NOT NULL, type INTEGER NOT NULL, PRIMARY KEY(id))");
+        legacyDb.execSQL("INSERT INTO dates (id, type) VALUES (1, 0)");  // OFFICE_DAY
+        legacyDb.execSQL("INSERT INTO dates (id, type) VALUES (2, 1)");  // WFA_DAY
+        legacyDb.execSQL("INSERT INTO dates (id, type) VALUES (3, 2)");  // HOLIDAY_DAY
+        legacyDb.execSQL("INSERT INTO dates (id, type) VALUES (4, 3)");  // VERIFIED_OFFICE_DAY
+        legacyDb.execSQL("INSERT INTO dates (id, type) VALUES (5, -1)"); // REGULAR_DAY (anomalous)
+        legacyDb.setVersion(2);
         legacyDb.close();
     }
 }

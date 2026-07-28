@@ -1,89 +1,10 @@
 <resources>
     <string name="app_name">Checkin Pro</string>
-    <string name="action_settings">Settings</string>
     <string name="title_activity_note">Edit Note</string>
     <string name="title_activity_main">Checkin Office Attendance</string>
 
     <string name="navigation_drawer_open">Open navigation drawer</string>
     <string name="navigation_drawer_close">Close navigation drawer</string>
-    <string name="title_activity_settings">Settings</string>
-
-    <!-- Strings related to Settings -->
-
-    <!-- Example General settings -->
-    <string name="pref_header_general">General</string>
-
-    <string name="pref_title_social_recommendations">Enable social recommendations</string>
-    <string name="pref_description_social_recommendations">Recommendations for people to contact
-        based on your message history
-    </string>
-
-    <string name="pref_title_display_name">Display name</string>
-    <string name="pref_default_display_name">Your name</string>
-
-    <string name="pref_title_email">Expected Wifi</string>
-    <string name="pref_default_email">Wifi SSID</string>
-
-
-    <string name="pref_title_add_friends_to_messages">Prefered social network</string>
-    <string-array name="pref_example_list_titles">
-        <item>Instagram</item>
-        <item>Facebook</item>
-        <item>Twitter</item>
-    </string-array>
-    <string-array name="pref_example_list_values">
-        <item>https://www.instagram.com</item>
-        <item>https://www.facebook.com</item>
-        <item>https://www.twitter.com</item>
-    </string-array>
-    <string name="pref_default_example_list_values">https://www.instagram.com</string>
-
-    <!-- Example settings for Data & Sync -->
-    <string name="pref_header_data_sync">Data &amp; sync</string>
-
-    <string name="pref_title_sync_frequency">Sync frequency</string>
-    <string-array name="pref_sync_frequency_titles">
-        <item>15 minutes</item>
-        <item>30 minutes</item>
-        <item>1 hour</item>
-        <item>3 hours</item>
-        <item>6 hours</item>
-        <item>Never</item>
-    </string-array>
-    <string-array name="pref_sync_frequency_values">
-        <item>15</item>
-        <item>30</item>
-        <item>60</item>
-        <item>180</item>
-        <item>360</item>
-        <item>-1</item>
-    </string-array>
-
-    <string-array name="list_preference_entries">
-        <item>Entry 1</item>
-        <item>Entry 2</item>
-        <item>Entry 3</item>
-    </string-array>
-
-    <string-array name="list_preference_entry_values">
-        <item>1</item>
-        <item>2</item>
-        <item>3</item>
-    </string-array>
-
-    <string-array name="multi_select_list_preference_default_value" />
-
-    <string name="pref_title_system_sync_settings">System sync settings</string>
-
-    <!-- Example settings for Notifications -->
-    <string name="pref_header_notifications">Notifications</string>
-
-    <string name="pref_title_new_message_notifications">New message notifications</string>
-
-    <string name="pref_title_ringtone">Ringtone</string>
-    <string name="pref_ringtone_silent">Silent</string>
-
-    <string name="pref_title_vibrate">Vibrate</string>
 
     <string name="reminder_notification_title_template">Reminder: %1$s</string>
 
@@ -100,24 +21,27 @@
     <string name="action_share">Share</string>
     <string name="action_reply">Reply</string>
 
-    <!-- Main calendar screen -->
-    <string name="stats_required_days_format">Required days: %1$d</string>
-    <string name="stats_holidays_format">Holidays: %1$d</string>
-    <string name="stats_office_format">Office: %1$d</string>
-    <string name="stats_remaining_format">Remaining: %1$d</string>
-    <string name="wifi_name_format">Wifi: %1$s</string>
-    <string name="wifi_name_unknown">Unknown</string>
+    <!-- Main calendar screen (specs/004-visual-identity/: number and label are
+         separate views now, matching the two-tile mockup layout) -->
+    <string name="stat_label_required">Required days</string>
+    <string name="stat_label_remaining">Remaining</string>
+    <string name="legend_label_office">Office</string>
+    <string name="legend_label_holiday">Holiday</string>
 
     <!-- Navigation drawer -->
-    <string name="nav_item_notes">Notes</string>
-    <string name="nav_item_courses">Courses</string>
-    <string name="nav_item_communicate">Communicate</string>
-    <string name="nav_item_share">Share</string>
-    <string name="nav_item_send">Send</string>
+    <string name="app_wordmark">checkin</string>
+    <string name="nav_item_general">General</string>
+    <string name="nav_item_general_subtitle">Monthly quota %</string>
 
-    <!-- Navigation drawer header placeholders (overwritten at runtime from settings) -->
-    <string name="nav_header_placeholder_name">Android Studio</string>
-    <string name="nav_header_placeholder_email">android.studio@android.com</string>
+    <!-- General screen (specs/003-configurable-quota/, slider from specs/004-visual-identity/) -->
+    <string name="title_activity_general">General</string>
+    <string name="general_quota_label">Monthly office quota</string>
+    <string name="general_quota_description">Percentage of working days this month that must be marked as present.</string>
+    <string name="quota_percent_format">%1$d%%</string>
+
+    <!-- Plugins section (specs/004-visual-identity/: integrated into the drawer, no separate screen) -->
+    <string name="drawer_plugins_section_label">Plugins</string>
+    <string name="plugins_empty_message">No plugins installed</string>
 
     <!-- Checkin-detected notification -->
     <string name="checkin_notification_channel_name">Office check-in</string>
@@ -134,18 +58,11 @@
     <string name="shake_detector_content_title">Shake Detector</string>
     <string name="shake_detector_content_text_format">Shake Force: %1$s speed= %2$s</string>
 
-    <!-- Settings headers -->
-    <string name="pref_header_wifi">Wifi Configuration</string>
-    <string name="pref_header_calendar_sync">Google Calendar Sync</string>
-
     <!-- Day type picker -->
     <string name="day_type_office">Mark as office day</string>
-    <string name="day_type_wfa">Mark as work from anywhere day</string>
-    <string name="day_type_regular">Mark as regular day</string>
     <string name="day_type_holiday">Mark as holiday</string>
-    <string name="day_type_verified_office">Mark as verified office day</string>
+    <string name="day_type_clear">Clear this day\'s mark</string>
 
     <!-- Accessibility -->
     <string name="app_logo_content_description">App logo</string>
-    <string name="fab_add_content_description">Add</string>
 </resources>

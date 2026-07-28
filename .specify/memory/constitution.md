@@ -1,33 +1,34 @@
 <!--
 Sync Impact Report
 ==================
-Version change: [TEMPLATE] → 1.0.0 (initial ratification)
-Modified principles: n/a (first fill of the template — no prior concrete version existed)
-Added sections:
-  - Core Principles: I. Verify-Then-Advance, II. Real-Device Verification,
-    III. Data Safety First, IV. Incremental, Scoped Change, V. No Speculative
-    Complexity
-  - Technology Constraints (Section 2)
-  - Development Workflow (Section 3)
-  - Governance
+Version change: 1.0.0 → 1.1.0
+Modified principles:
+  - V. No Speculative Complexity — the plugin system (`extensions.plugins`)
+    is removed as the principle's example of a frozen, no-real-use-case
+    subsystem. A concrete use case and phased roadmap now exist at
+    `docs/architecture-vision.md` (extensible `Day` types, external `.jar`
+    plugin loading via reflection, plugin-contributed UI/config sections).
+    The principle's general rule (no speculative complexity, no building
+    ahead of the current spec) is unchanged and now explicitly still
+    constrains plugin work.
+Added sections: none
 Removed sections: none
+Rationale for MINOR (not PATCH): this is more than a wording fix — it adds
+a new operative constraint (plugin work must follow the phased roadmap in
+docs/architecture-vision.md, one spec at a time) and a new authoritative
+cross-reference, i.e. materially expanded guidance rather than a pure
+clarification.
 Templates requiring updates:
   - .specify/templates/plan-template.md ................ ✅ no change needed
-    (its "Constitution Check" gate is already generic: "[Gates determined
-    based on constitution file]" — nothing hardcoded to update)
   - .specify/templates/spec-template.md ................. ✅ no change needed
-    (no constitution-specific references present)
   - .specify/templates/tasks-template.md ................ ✅ no change needed
-    (no constitution-specific references present)
   - .specify/templates/checklist-template.md ............ ✅ no change needed
-    (no constitution-specific references present)
   - .claude/skills/speckit-*.md .......................... ✅ no change needed
-    (reference "the constitution" generically; no CLAUDE-only or
-    agent-specific hardcoded names found)
-Follow-up TODOs: none — all placeholders resolved from repo context
-(CLAUDE.md, README.md, and this session's executed 5-phase refactor of
-the checkin Android app, which is the concrete precedent these
-principles are derived from).
+    (none of the above reference the plugin-frozen example directly)
+Follow-up TODOs: none. First feature spec expected to build on this
+amendment is the `Day` model refactor (step 3 of the roadmap in
+docs/architecture-vision.md), which should resolve the open questions
+listed there (fate of OFFICE_DAY / VERIFIED_OFFICE_DAY).
 -->
 
 # Checkin Constitution
@@ -96,13 +97,22 @@ and review.
 Do not add abstractions, configuration, or dependencies for hypothetical
 future needs. Remove dead code, unused dependencies, and unused
 abstractions as soon as they are identified. Subsystems without a current
-real use case (e.g., the plugin system) stay frozen — receiving no further
-investment — until an actual need justifies resuming work on them.
+real use case stay frozen — receiving no further investment — until an
+actual need justifies resuming work on them. The plugin system
+(`extensions.plugins`) is no longer such a subsystem: `docs/architecture-vision.md`
+defines a concrete use case for it (extensible `Day` types, external `.jar`
+plugin loading, plugin-contributed UI and configuration sections) and a
+phased roadmap. Work on it proceeds strictly within that roadmap, one spec
+at a time — this principle still forbids building ahead of what the
+current spec in that roadmap actually calls for.
 
 **Rationale**: This codebase already carried real cost from exactly this
 kind of speculative, half-finished infrastructure (duplicate storage
 backends, an unused settings abstraction, dead singletons) that had to be
-identified and removed before it could be trusted.
+identified and removed before it could be trusted. Resuming plugin work is
+not an exception to that lesson — it is justified only because the use
+case is now concrete and documented, and the work is scoped phase-by-phase
+rather than open-ended.
 
 ## Technology Constraints
 
@@ -151,4 +161,4 @@ for new principles or materially expanded guidance, PATCH for clarifications
 and non-semantic wording fixes. Compliance is reviewed at each phase gate
 (Principle I) rather than deferred to a separate audit step.
 
-**Version**: 1.0.0 | **Ratified**: 2026-07-19 | **Last Amended**: 2026-07-19
+**Version**: 1.1.0 | **Ratified**: 2026-07-19 | **Last Amended**: 2026-07-25

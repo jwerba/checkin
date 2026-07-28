@@ -2,67 +2,171 @@
 
 <LinearLayout
     xmlns:android="http://schemas.android.com/apk/res/android"
+    xmlns:app="http://schemas.android.com/apk/res-auto"
     android:layout_width="match_parent"
     android:layout_height="wrap_content"
     android:orientation="vertical" >
 
+    <!--
+      specs/004-visual-identity/: material-calendar-view exposes its own
+      app: attributes for header/selection/today colors (declare-styleable
+      "CalendarView") — it does NOT read colorPrimary/colorAccent from a
+      surrounding theme. The old android:theme="@style/CalenderViewCustom" +
+      dateTextAppearance/weekDayTextAppearance attributes on this view were
+      dead no-ops (those two are AOSP android.widget.CalendarView attributes
+      this custom view never consumes); removed rather than kept as
+      scaffolding.
+
+      headerColor/headerLabelColor match the approved mockup's ".month-label"
+      rule, which has NO background fill — only muted on-surface-variant
+      text — so headerColor is set to the plain page surface instead of a
+      filled primary bar. todayLabelColor is primary (the mockup rings
+      "today" in primary), not attention — attention is reserved for the
+      "missing days" stat only.
+
+      pagesColor/abbreviationsBarColor are the day-grid's own background
+      attributes — easy to miss since they're not named intuitively, but
+      setting them (instead of leaving the grid on the library's undocumented
+      fixed-white default) is what makes the whole calendar actually go dark
+      in dark mode, not just its header. With the grid itself now following
+      the theme, daysLabelsColor/abbreviationsLabelsColor/
+      anotherMonthsDaysLabelsColor go back to day-night-adaptive tokens
+      (@color/on_surface*) instead of hardcoded light values.
+    -->
     <com.applandeo.materialcalendarview.CalendarView
         android:id="@+id/calendar"
         android:layout_width="match_parent"
         android:layout_height="match_parent"
+        app:headerColor="@color/surface"
+        app:headerLabelColor="@color/on_surface_variant"
+        app:pagesColor="@color/surface"
+        app:abbreviationsBarColor="@color/surface"
+        app:selectionColor="@color/primary"
+        app:selectionLabelColor="@color/on_primary"
+        app:todayLabelColor="@color/primary"
+        app:daysLabelsColor="@color/on_surface"
+        app:abbreviationsLabelsColor="@color/on_surface_variant"
+        app:anotherMonthsDaysLabelsColor="@color/on_surface_variant"
         />
 
-    <TextView
-        android:id="@+id/text_view_currentWifi"
-        android:layout_width="match_parent"
-        android:layout_height="27dp"
-        android:gravity="center"
-        android:minHeight="96dp"
-        android:text="XXXXXXXXX"
-        android:textColor="@color/colorPrimary" />
+    <!-- specs/004-visual-identity/: legend row matching the mockup's
+         ".legend"/".legend-item" — was missing entirely before. -->
+    <LinearLayout
+        android:layout_width="wrap_content"
+        android:layout_height="wrap_content"
+        android:layout_marginTop="4dp"
+        android:orientation="horizontal">
 
-    <TextView
-        android:id="@+id/text_view_requiredDays"
-        android:layout_width="match_parent"
-        android:layout_height="29dp"
-        android:gravity="center"
-        android:minHeight="96dp"
-        android:text="XXXXXXXXX"
-        android:textColor="@color/colorPrimary" />
+        <LinearLayout
+            android:layout_width="wrap_content"
+            android:layout_height="wrap_content"
+            android:gravity="center_vertical"
+            android:orientation="horizontal">
 
-    <TextView
-        android:id="@+id/text_view_attendedDays"
-        android:layout_width="match_parent"
-        android:layout_height="29dp"
-        android:gravity="center"
-        android:minHeight="96dp"
-        android:text="XXXXXXXXX"
-        android:textColor="@color/colorPrimary" />
+            <ImageView
+                android:layout_width="10dp"
+                android:layout_height="10dp"
+                android:contentDescription="@null"
+                android:src="@drawable/ic_day_marker_filled" />
 
-    <TextView
-        android:id="@+id/text_view_holidays"
-        android:layout_width="match_parent"
-        android:layout_height="28dp"
-        android:gravity="center"
-        android:minHeight="96dp"
-        android:text="XXXXXXXXX"
-        android:textColor="@color/colorPrimary" />
+            <TextView
+                android:layout_width="wrap_content"
+                android:layout_height="wrap_content"
+                android:layout_marginStart="6dp"
+                android:text="@string/legend_label_office"
+                android:textColor="@color/on_surface_variant"
+                android:textSize="10.5sp" />
 
-    <TextView
-        android:id="@+id/text_view_daysToComplete"
-        android:layout_width="match_parent"
-        android:layout_height="29dp"
-        android:gravity="center"
-        android:minHeight="96dp"
-        android:text="XXXXXXXXX"
-        android:textColor="@color/colorPrimary" />
+        </LinearLayout>
 
-    <TextView
-        android:id="@+id/text_view_today"
+        <LinearLayout
+            android:layout_width="wrap_content"
+            android:layout_height="wrap_content"
+            android:layout_marginStart="14dp"
+            android:gravity="center_vertical"
+            android:orientation="horizontal">
+
+            <ImageView
+                android:layout_width="10dp"
+                android:layout_height="10dp"
+                android:contentDescription="@null"
+                android:src="@drawable/ic_day_marker_outlined" />
+
+            <TextView
+                android:layout_width="wrap_content"
+                android:layout_height="wrap_content"
+                android:layout_marginStart="6dp"
+                android:text="@string/legend_label_holiday"
+                android:textColor="@color/on_surface_variant"
+                android:textSize="10.5sp" />
+
+        </LinearLayout>
+
+    </LinearLayout>
+
+    <LinearLayout
         android:layout_width="match_parent"
-        android:layout_height="29dp"
-        android:gravity="center"
-        android:minHeight="96dp"
-        android:text="XXXXXXXXX"
-        android:textColor="@color/colorPrimary" />
+        android:layout_height="wrap_content"
+        android:layout_marginTop="8dp"
+        android:orientation="horizontal">
+
+        <LinearLayout
+            android:layout_width="0dp"
+            android:layout_height="wrap_content"
+            android:layout_marginEnd="4dp"
+            android:layout_weight="1"
+            android:background="@drawable/bg_stat_tile"
+            android:gravity="center"
+            android:orientation="vertical"
+            android:padding="16dp">
+
+            <TextView
+                android:id="@+id/text_view_requiredDays"
+                android:layout_width="wrap_content"
+                android:layout_height="wrap_content"
+                android:text="XX"
+                android:textColor="@color/on_surface"
+                android:textSize="28sp"
+                android:textStyle="bold" />
+
+            <TextView
+                android:layout_width="wrap_content"
+                android:layout_height="wrap_content"
+                android:layout_marginTop="2dp"
+                android:text="@string/stat_label_required"
+                android:textColor="@color/on_surface_variant"
+                android:textSize="12sp" />
+
+        </LinearLayout>
+
+        <LinearLayout
+            android:layout_width="0dp"
+            android:layout_height="wrap_content"
+            android:layout_marginStart="4dp"
+            android:layout_weight="1"
+            android:background="@drawable/bg_stat_tile"
+            android:gravity="center"
+            android:orientation="vertical"
+            android:padding="16dp">
+
+            <TextView
+                android:id="@+id/text_view_daysToComplete"
+                android:layout_width="wrap_content"
+                android:layout_height="wrap_content"
+                android:text="XX"
+                android:textColor="@color/attention"
+                android:textSize="28sp"
+                android:textStyle="bold" />
+
+            <TextView
+                android:layout_width="wrap_content"
+                android:layout_height="wrap_content"
+                android:layout_marginTop="2dp"
+                android:text="@string/stat_label_remaining"
+                android:textColor="@color/on_surface_variant"
+                android:textSize="12sp" />
+
+        </LinearLayout>
+
+    </LinearLayout>
 </LinearLayout>

@@ -1,8 +1,20 @@
 <?xml version="1.0" encoding="utf-8"?>
 <resources>
-    <color name="colorPrimary">#7986CB</color>
-    <color name="colorPrimaryDark">#000000</color>
-    <color name="colorAccent">#FF80AB</color>
-    <color name="blue">#4FC3F7</color>
+    <color name="colorPrimary">#AAB9DA</color>
+    <color name="colorPrimaryDark">#0E1930</color>
+    <color name="colorAccent">#F0A868</color>
     <color name="day_type_picker_background">#2A2F45</color>
+
+    <!-- specs/004-visual-identity/ — "Slate & Amber" palette tokens, dark -->
+    <color name="primary">#AAB9DA</color>
+    <color name="on_primary">#0E1930</color>
+    <color name="primary_container">#2B3550</color>
+    <color name="on_primary_container">#DCE3F0</color>
+    <color name="attention">#F0A868</color>
+    <color name="on_attention">#3A1F00</color>
+    <color name="surface">#1C1E24</color>
+    <color name="surface_variant">#282B35</color>
+    <color name="on_surface">#E4E6EC</color>
+    <color name="on_surface_variant">#AAAFBF</color>
+    <color name="outline">#3A3F4C</color>
 </resources>

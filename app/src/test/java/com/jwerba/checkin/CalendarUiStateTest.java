@@ -3,7 +3,8 @@ package com.jwerba.checkin;
 import static com.google.common.truth.Truth.assertThat;
 
 import com.jwerba.checkin.model.Day;
-import com.jwerba.checkin.model.DayType;
+import com.jwerba.checkin.model.HolidayDay;
+import com.jwerba.checkin.model.OfficeDay;
 
 import org.junit.Test;
 
@@ -19,92 +20,120 @@ public class CalendarUiStateTest {
     // edge-case weekends, used as a stable fixture for these assertions.
     private static final int YEAR = 2026;
     private static final int MONTH = 7;
+    private static final double DEFAULT_QUOTA_RATIO = 0.6D;
 
     @Test
     public void compute_filtersToRequestedMonthOnly() {
         List<Day> days = new ArrayList<>();
-        days.add(new Day(LocalDate.of(YEAR, MONTH, 6), DayType.OFFICE_DAY));
-        days.add(new Day(LocalDate.of(YEAR, MONTH + 1, 6), DayType.OFFICE_DAY)); // different month
+        days.add(new OfficeDay(LocalDate.of(YEAR, MONTH, 6)));
+        days.add(new OfficeDay(LocalDate.of(YEAR, MONTH + 1, 6))); // different month
 
-        CalendarUiState state = CalendarUiState.compute(YEAR, MONTH, days);
+        CalendarUiState state = CalendarUiState.compute(YEAR, MONTH, days, DEFAULT_QUOTA_RATIO);
 
-        assertThat(state.officeDays).isEqualTo(1);
+        // Only the in-month day should have reduced the gap toward the quota.
+        int required = requiredDays(DEFAULT_QUOTA_RATIO);
+        assertThat(state.missingDays).isEqualTo(required - 1);
     }
 
     @Test
-    public void compute_countsEachDayTypeSeparately() {
+    public void compute_allEventsGetAMarker() {
         List<Day> days = new ArrayList<>();
-        days.add(new Day(LocalDate.of(YEAR, MONTH, 1), DayType.OFFICE_DAY));
-        days.add(new Day(LocalDate.of(YEAR, MONTH, 2), DayType.OFFICE_DAY));
-        days.add(new Day(LocalDate.of(YEAR, MONTH, 3), DayType.WFA_DAY));
-        days.add(new Day(LocalDate.of(YEAR, MONTH, 6), DayType.VERIFIED_OFFICE_DAY));
-        days.add(new Day(LocalDate.of(YEAR, MONTH, 4), DayType.HOLIDAY_DAY)); // Saturday
+        days.add(new OfficeDay(LocalDate.of(YEAR, MONTH, 1)));
+        days.add(new OfficeDay(LocalDate.of(YEAR, MONTH, 2)));
+        days.add(new HolidayDay(LocalDate.of(YEAR, MONTH, 4))); // Saturday
 
-        CalendarUiState state = CalendarUiState.compute(YEAR, MONTH, days);
+        CalendarUiState state = CalendarUiState.compute(YEAR, MONTH, days, DEFAULT_QUOTA_RATIO);
 
-        assertThat(state.officeDays).isEqualTo(2);
-        assertThat(state.wfaDays).isEqualTo(1);
-        assertThat(state.verifiedOfficeDays).isEqualTo(1);
-        // all 5 days get a calendar marker, even the Saturday holiday — the
-        // weekend filter only affects the nonWeekendHolidays *stat*, not
-        // whether an EventDay is shown (see the next test).
-        assertThat(state.events).hasSize(5);
+        assertThat(state.events).hasSize(3);
     }
 
     @Test
-    public void compute_onlyCountsWeekdayHolidaysTowardNonWeekendHolidays() {
+    public void compute_requiredDaysIsSixtyPercentOfWeekdays() {
         List<Day> days = new ArrayList<>();
-        days.add(new Day(LocalDate.of(YEAR, MONTH, 1), DayType.HOLIDAY_DAY)); // Wednesday
-        days.add(new Day(LocalDate.of(YEAR, MONTH, 4), DayType.HOLIDAY_DAY)); // Saturday
 
-        CalendarUiState state = CalendarUiState.compute(YEAR, MONTH, days);
+        CalendarUiState state = CalendarUiState.compute(YEAR, MONTH, days, DEFAULT_QUOTA_RATIO);
 
-        assertThat(state.nonWeekendHolidays).isEqualTo(1);
+        assertThat(state.requiredDays).isEqualTo(requiredDays(DEFAULT_QUOTA_RATIO));
     }
 
+    /**
+     * Equivalence check against the pre-refactor formula
+     * (round(weekdays*0.6) - nonWeekendHolidays, compared against
+     * officeDays+wfaDays+verifiedOfficeDays): a weekday holiday used to
+     * reduce the target directly. Under countsAsPresent, HolidayDay instead
+     * adds to the presence side — the resulting "missing" number is the same
+     * either way. See research.md for the algebra and
+     * specs/001-day-model-refactor/spec.md SC-002/SC-003.
+     */
     @Test
-    public void compute_requiredDaysIsSixtyPercentOfWeekdaysMinusHolidays() {
+    public void compute_missingDaysMatchesThePreRefactorFormula_withAWeekdayHolidayAndSomeOfficeDays() {
         List<Day> days = new ArrayList<>();
-        days.add(new Day(LocalDate.of(YEAR, MONTH, 1), DayType.HOLIDAY_DAY)); // Wednesday
+        days.add(new HolidayDay(LocalDate.of(YEAR, MONTH, 1))); // Wednesday
+        days.add(new OfficeDay(LocalDate.of(YEAR, MONTH, 6)));
+        days.add(new OfficeDay(LocalDate.of(YEAR, MONTH, 7)));
 
-        CalendarUiState state = CalendarUiState.compute(YEAR, MONTH, days);
+        CalendarUiState state = CalendarUiState.compute(YEAR, MONTH, days, DEFAULT_QUOTA_RATIO);
 
-        int weekdays = countWeekdays(YEAR, MONTH);
-        int expectedRequired = Math.round(weekdays * 0.6f) - 1; // minus the one weekday holiday
-        assertThat(state.requiredDays).isEqualTo(expectedRequired);
+        int oldRequired = requiredDays(DEFAULT_QUOTA_RATIO) - 1; // minus the one weekday holiday
+        int oldAttended = 2; // the two OfficeDay markings (WFA/verified would have added here too, pre-refactor)
+        int oldMissing = oldRequired - oldAttended;
+
+        assertThat(state.missingDays).isEqualTo(oldMissing);
     }
 
     @Test
     public void compute_dayTypeMapUsesZeroIndexedMonthLikeCalendar() {
         List<Day> days = new ArrayList<>();
-        days.add(new Day(LocalDate.of(YEAR, MONTH, 15), DayType.OFFICE_DAY));
+        days.add(new OfficeDay(LocalDate.of(YEAR, MONTH, 15)));
 
-        CalendarUiState state = CalendarUiState.compute(YEAR, MONTH, days);
+        CalendarUiState state = CalendarUiState.compute(YEAR, MONTH, days, DEFAULT_QUOTA_RATIO);
 
         String key = String.format("%d-%d-%d", YEAR, MONTH - 1, 15);
-        assertThat(state.dayTypeMap).containsEntry(key, DayType.OFFICE_DAY);
+        assertThat(state.dayTypeMap).containsEntry(key, OfficeDay.TYPE_ID);
     }
 
     @Test
-    public void compute_regularDaysProduceNoEventsAndAreNotInDayTypeMap() {
-        List<Day> days = new ArrayList<>();
-        days.add(new Day(LocalDate.of(YEAR, MONTH, 10), DayType.REGULAR_DAY));
+    public void compute_emptyMonthHasMissingDaysEqualToRequiredDays() {
+        CalendarUiState state = CalendarUiState.compute(YEAR, MONTH, new ArrayList<>(), DEFAULT_QUOTA_RATIO);
 
-        CalendarUiState state = CalendarUiState.compute(YEAR, MONTH, days);
-
-        assertThat(state.events).isEmpty();
-        assertThat(state.dayTypeMap).isEmpty();
+        assertThat(state.missingDays).isEqualTo(state.requiredDays);
     }
 
-    private static int countWeekdays(int year, int month) {
+    // --- specs/003-configurable-quota/: requiredDays must track whatever
+    // ratio the caller passes in, not a value baked into CalendarUiState.
+
+    @Test
+    public void compute_zeroQuota_requiresNoDays() {
+        CalendarUiState state = CalendarUiState.compute(YEAR, MONTH, new ArrayList<>(), 0.0D);
+
+        assertThat(state.requiredDays).isEqualTo(0);
+        assertThat(state.missingDays).isEqualTo(0);
+    }
+
+    @Test
+    public void compute_fullQuota_requiresEveryWorkingDay() {
+        CalendarUiState state = CalendarUiState.compute(YEAR, MONTH, new ArrayList<>(), 1.0D);
+
+        assertThat(state.requiredDays).isEqualTo(requiredDays(1.0D));
+    }
+
+    @Test
+    public void compute_customQuota_matchesTheGivenRatioNotTheOldDefault() {
+        CalendarUiState state = CalendarUiState.compute(YEAR, MONTH, new ArrayList<>(), 0.8D);
+
+        assertThat(state.requiredDays).isEqualTo(requiredDays(0.8D));
+        assertThat(state.requiredDays).isNotEqualTo(requiredDays(DEFAULT_QUOTA_RATIO));
+    }
+
+    private static int requiredDays(double quotaRatio) {
         int workingDays = 0;
-        LocalDate indexDate = LocalDate.of(year, month, 1);
-        while (indexDate.getMonthValue() == month) {
+        LocalDate indexDate = LocalDate.of(YEAR, MONTH, 1);
+        while (indexDate.getMonthValue() == MONTH) {
             if (indexDate.getDayOfWeek() != DayOfWeek.SUNDAY && indexDate.getDayOfWeek() != DayOfWeek.SATURDAY) {
                 workingDays++;
             }
             indexDate = indexDate.plus(1, ChronoUnit.DAYS);
         }
-        return workingDays;
+        return (int) Math.round(workingDays * quotaRatio);
     }
 }

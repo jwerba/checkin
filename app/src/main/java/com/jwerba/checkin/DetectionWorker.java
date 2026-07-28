@@ -7,12 +7,8 @@ import androidx.work.Data;
 import androidx.work.Worker;
 import androidx.work.WorkerParameters;
 
-import com.jwerba.checkin.model.Day;
-import com.jwerba.checkin.model.DayType;
-import com.jwerba.checkin.storage.DataManager;
 import com.jwerba.checkin.strategies.DetectionResult;
 
-import java.time.LocalDate;
 import java.util.List;
 
 
@@ -26,22 +22,25 @@ public class DetectionWorker extends Worker {
         manager = DetectionStrategyManager.getInstance(context);
     }
 
+    /**
+     * No longer persists a day (specs/001-day-model-refactor/spec.md FR-005):
+     * "verified office" is no longer a core day type, and the detection
+     * subsystem itself belongs to a future plugin (roadmap step 8) — until
+     * that plugin exists, detection still runs (and still reports whether it
+     * fired, for the notification in DetectionRunner) but doesn't write
+     * anything. Deliberate, not a bug.
+     */
     @Override
     public Result doWork() {
         List<DetectionResult> results = manager.runDetections();
         boolean detected = false;
-        for (DetectionResult result: results) {
+        for (DetectionResult result : results) {
             if (result.isDetected()) {
                 detected = true;
-                saveToStorage(result);
                 break;
             }
         }
         Data outputData = new Data.Builder().putBoolean("detected", detected).build();
         return Result.success(outputData);
-    }
-
-    private void saveToStorage(DetectionResult result) {
-        DataManager.getInstance(this.getApplicationContext()).add(new Day(LocalDate.now(), DayType.VERIFIED_OFFICE_DAY));
     }
 }

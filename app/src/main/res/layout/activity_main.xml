@@ -5,9 +5,6 @@
     android:id="@+id/drawer_layout"
     android:layout_width="match_parent"
     android:layout_height="match_parent"
-    android:dateTextAppearance="@style/CalenderViewDateCustomText"
-    android:theme="@style/CalenderViewCustom"
-    android:weekDayTextAppearance="@style/CalenderViewWeekCustomText"
     android:fitsSystemWindows="true"
     tools:openDrawer="start">
 
@@ -16,13 +13,42 @@
         android:layout_width="match_parent"
         android:layout_height="match_parent" />
 
+    <!--
+      specs/004-visual-identity/: android:background is explicit, not left to
+      NavigationView's default style — its internal Widget.MaterialComponents
+      style did not reliably pick up the app theme's colorSurface override
+      (kept rendering white regardless of light/dark mode).
+    -->
     <com.google.android.material.navigation.NavigationView
         android:id="@+id/nav_view"
         android:layout_width="wrap_content"
         android:layout_height="match_parent"
         android:layout_gravity="start"
-        android:fitsSystemWindows="true"
-        app:headerLayout="@layout/nav_header_main"
-        app:menu="@menu/activity_main_drawer" />
+        android:background="@color/surface"
+        android:fitsSystemWindows="true">
+
+        <!--
+          specs/004-visual-identity/: custom content instead of app:menu, so
+          "Plugins" can be a section rendered here (research.md #5) rather
+          than a menu item that navigates away.
+        -->
+        <ScrollView
+            android:layout_width="match_parent"
+            android:layout_height="match_parent">
+
+            <LinearLayout
+                android:layout_width="match_parent"
+                android:layout_height="wrap_content"
+                android:orientation="vertical">
+
+                <include layout="@layout/nav_header_main" />
+
+                <include layout="@layout/drawer_content" />
+
+            </LinearLayout>
+
+        </ScrollView>
+
+    </com.google.android.material.navigation.NavigationView>
 
 </androidx.drawerlayout.widget.DrawerLayout>
