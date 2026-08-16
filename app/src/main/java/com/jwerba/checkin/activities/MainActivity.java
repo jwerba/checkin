@@ -40,6 +40,7 @@ import com.jwerba.checkin.strategies.DetectionStrategy;
 
 import java.time.LocalDate;
 import java.util.Calendar;
+import java.util.Collections;
 import java.util.Map;
 
 import dagger.hilt.android.AndroidEntryPoint;
@@ -163,6 +164,7 @@ public class MainActivity extends AppCompatActivity {
 
         if (!this.initialized) {
             this.calendarView = (CalendarView) findViewById(R.id.calendar);
+            markToday(this.calendarView);
             this.calendarView.setOnPreviousPageChangeListener(() -> {
                 this.viewModel.onCalendarPageChanged(calendarView.getCurrentPageDate().get(Calendar.YEAR), calendarView.getCurrentPageDate().get(Calendar.MONTH) + 1);
             });
@@ -241,6 +243,23 @@ public class MainActivity extends AppCompatActivity {
 
         textView = (TextView) findViewById(R.id.text_view_daysToComplete);
         textView.setText(String.valueOf(state.missingDays));
+    }
+
+    /**
+     * specs/005-configurable-day-types/: rings today's date so it's easy to
+     * spot at a glance, independent of whether it's also marked with a day
+     * type. Uses CalendarDay.backgroundDrawable via the (non-deprecated)
+     * setCalendarDays API — a separate codepath from the day-type markers,
+     * which keep using the deprecated EventDay/setEvents API untouched (see
+     * renderUiState). Set once (today doesn't change during a session, same
+     * pragmatic tradeoff already made elsewhere in this codebase for
+     * LocalDate.now()), not recomputed on every CalendarUiState update.
+     */
+    private void markToday(CalendarView calendarView) {
+        Calendar today = Calendar.getInstance();
+        CalendarDay todayCalendarDay = new CalendarDay(today);
+        todayCalendarDay.setBackgroundDrawable(ContextCompat.getDrawable(this, R.drawable.bg_calendar_today_ring));
+        calendarView.setCalendarDays(Collections.singletonList(todayCalendarDay));
     }
 
     private void showDayDetails(EventDay eventDay, @Nullable DayTypeId type) {

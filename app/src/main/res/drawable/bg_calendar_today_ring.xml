@@ -1,0 +1,17 @@
+<?xml version="1.0" encoding="utf-8"?>
+<!-- specs/005-configurable-day-types/: ring marking "today" in the calendar
+     grid (Opción B) — set as the day-number cell's background for exactly
+     today's date via CalendarDay.backgroundDrawable (MainActivity), never
+     via the deprecated EventDay/setEvents path used for day-type markers.
+     Stroke-only, no fill, so it stays legible whether or not today also has
+     a type marker underneath it. Uses primary, matching the already-settled
+     mockup decision recorded in content_main.xml's comment ("the mockup
+     rings 'today' in primary" — todayLabelColor already used primary before
+     this ring existed; attention stays reserved for the missing-days stat
+     only). -->
+<shape xmlns:android="http://schemas.android.com/apk/res/android"
+    android:shape="oval">
+    <stroke
+        android:width="1.5dp"
+        android:color="@color/primary" />
+</shape>
