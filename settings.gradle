@@ -1,1 +1,4 @@
 include ':app'
+// specs/006-plugin-loading/ T007: generador del fixture .apk de test, no
+// consumido por :app — ver testplugin/build.gradle.
+include ':testplugin'

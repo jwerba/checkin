@@ -24,6 +24,7 @@ public class PluginManifest {
     }
 
     public PluginManifest(String id, String name, String version) {
+        this();
         this.id = id;
         this.name = name;
         this.version = version;

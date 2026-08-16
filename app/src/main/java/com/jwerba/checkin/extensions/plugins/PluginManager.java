@@ -31,17 +31,28 @@ public class PluginManager {
     }
 
     /**
-     * Registra un plugin programáticamente
+     * Registra un plugin programáticamente (o externo, vía ExternalPluginLoader).
+     *
+     * initialize() corre ANTES del chequeo de duplicados — antes de este fix,
+     * getId() se consultaba antes de initialize(), un orden que ya era
+     * inconsistente incluso antes del bug de BasePlugin (el id nunca podía ser
+     * confiable en ese punto). Ver specs/006-plugin-loading/research.md #6.
+     *
+     * Una excepción durante initialize()/onEnable() de un plugin individual
+     * queda aislada acá (FR-008): ese plugin no se registra, pero no se
+     * propaga al llamador, así que el resto del proceso de carga (interno o
+     * externo) puede seguir con los demás plugins.
      */
     public void registerPlugin(Plugin plugin) {
         try {
+            PluginContext pluginContext = new PluginContext(context, this);
+            plugin.initialize(pluginContext);
+
             if (loadedPlugins.containsKey(plugin.getId())) {
                 Log.w(TAG, "Plugin already registered: " + plugin.getId());
                 return;
             }
 
-            PluginContext pluginContext = new PluginContext(context, this);
-            plugin.initialize(pluginContext);
             plugin.onEnable();
 
             loadedPlugins.put(plugin.getId(), plugin);

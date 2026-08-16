@@ -193,12 +193,18 @@ Orden por dependencia; cada ítem es una spec independiente salvo el 0 y el 1
    había diseñado para que un plugin *definiera* su propio tipo queda superado — un
    plugin va a *elegir* uno de los tipos ya existentes (core o custom) desde su propia
    configuración, no a definir uno nuevo (ver `specs/005-configurable-day-types/contracts/day-type-storage.md`).
-8. **Spec: carga de plugins** — formalizar los internos existentes y agregar carga de
-   externos (`.jar` en `plugins/`, escaneo + instalación + carga por reflection). Ya
-   no implementa ningún `register()` de tipos de día (superado por el paso 7) — un
-   plugin que quiera marcar el calendario simplemente lista los `DayType` existentes
-   (vía el DAO que el paso 7 dejó listo) y el usuario elige cuál usar desde la
-   configuración del propio plugin.
+8. **Spec: carga de plugins** (`specs/006-plugin-loading/`, completa) — formaliza los
+   internos existentes (`BasePlugin`/`PluginManager` tenían id/nombre/versión/estado
+   siempre vacíos o falsos) y agrega carga real de plugins externos: el usuario coloca
+   un `.apk` en `getFilesDir()/plugins/`, la app lo instala (extrae el `.apk` completo
+   a su propia carpeta, lee el `entryClass` de un `<meta-data>` en su manifest, borra
+   el original) y lo carga por reflection vía `DexClassLoader`. Elegir `.apk` (en vez
+   de un `.jar` armado a mano) deja preparado el terreno para que un plugin traiga
+   recursos/UI propia en el paso 10, sin reempaquetar nada ya instalado. Ya no
+   implementa ningún `register()` de tipos de día (superado por el paso 7) — un plugin
+   que quiera marcar el calendario simplemente lista los `DayType` existentes (vía el
+   DAO que el paso 7 dejó listo) y el usuario elige cuál usar desde la configuración
+   del propio plugin (paso 10).
 9. **Spec: acceso de plugins a eventos de ciclo de vida** de la app (init, suspensión,
    datos cargados, etc.). Se invierte respecto al orden originalmente listado aquí
    (este paso iba después de los puntos de extensión de UI) porque no tiene una

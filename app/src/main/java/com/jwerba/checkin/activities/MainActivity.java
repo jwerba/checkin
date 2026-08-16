@@ -9,6 +9,8 @@ import android.content.pm.PackageManager;
 import android.graphics.drawable.Drawable;
 import android.os.Bundle;
 import android.util.Log;
+import android.view.View;
+import android.widget.LinearLayout;
 import android.widget.TextView;
 
 import androidx.annotation.NonNull;
@@ -31,6 +33,8 @@ import com.jwerba.checkin.CalendarUiState;
 import com.jwerba.checkin.DetectionRunner;
 import com.jwerba.checkin.MainViewModel;
 import com.jwerba.checkin.helpers.CustomNotificationBuilder;
+import com.jwerba.checkin.extensions.plugins.ExternalPluginLoader;
+import com.jwerba.checkin.extensions.plugins.Plugin;
 import com.jwerba.checkin.extensions.plugins.PluginManager;
 import com.jwerba.checkin.plugins.MyPlugin;
 import com.jwerba.checkin.model.DayTypeId;
@@ -41,6 +45,7 @@ import com.jwerba.checkin.strategies.DetectionStrategy;
 import java.time.LocalDate;
 import java.util.Calendar;
 import java.util.Collections;
+import java.util.List;
 import java.util.Map;
 
 import dagger.hilt.android.AndroidEntryPoint;
@@ -90,12 +95,13 @@ public class MainActivity extends AppCompatActivity {
      */
 
     private void loadPlugins() {
-        // Aquí puedes registrar plugins programáticamente
-        // Ejemplo:
+        // Plugins internos: registro explícito en código — sin escaneo de
+        // classpath (specs/006-plugin-loading/research.md #5).
         pluginManager.registerPlugin(new MyPlugin());
 
-        // O cargar plugins desde un directorio
-        // loadPluginsFromDirectory();
+        // Plugins externos: instala cualquier .apk nuevo en getFilesDir()/plugins/
+        // y carga todos los ya instalados (specs/006-plugin-loading/).
+        new ExternalPluginLoader(this, pluginManager).loadAll();
 
         Log.i(TAG, "Plugins loaded: " + pluginManager.getAllPlugins().size());
     }
@@ -159,6 +165,8 @@ public class MainActivity extends AppCompatActivity {
             startActivity(new Intent(this, DayTypesActivity.class));
             ((DrawerLayout) findViewById(R.id.drawer_layout)).closeDrawer(GravityCompat.START);
         });
+
+        renderPluginsSection();
 
         viewModel.getUiState().observe(this, this::renderUiState);
 
@@ -260,6 +268,39 @@ public class MainActivity extends AppCompatActivity {
         CalendarDay todayCalendarDay = new CalendarDay(today);
         todayCalendarDay.setBackgroundDrawable(ContextCompat.getDrawable(this, R.drawable.bg_calendar_today_ring));
         calendarView.setCalendarDays(Collections.singletonList(todayCalendarDay));
+    }
+
+    /**
+     * specs/006-plugin-loading/ FR-012: la sección "Plugins" del drawer pasa
+     * de mostrar siempre el texto fijo "No plugins installed" a listar los
+     * nombres de los plugins realmente cargados (internos + externos) cuando
+     * hay al menos uno, volviendo al texto vacío cuando no hay ninguno.
+     */
+    private void renderPluginsSection() {
+        View emptyView = findViewById(R.id.text_view_plugins_empty);
+        LinearLayout listContainer = findViewById(R.id.layout_plugins_list);
+
+        List<Plugin> plugins = pluginManager.getAllPlugins();
+        listContainer.removeAllViews();
+
+        if (plugins.isEmpty()) {
+            emptyView.setVisibility(View.VISIBLE);
+            listContainer.setVisibility(View.GONE);
+            return;
+        }
+
+        emptyView.setVisibility(View.GONE);
+        listContainer.setVisibility(View.VISIBLE);
+        int paddingHorizontal = getResources().getDimensionPixelSize(R.dimen.drawer_plugin_row_padding_horizontal);
+        int paddingVertical = getResources().getDimensionPixelSize(R.dimen.drawer_plugin_row_padding_vertical);
+        for (Plugin plugin : plugins) {
+            TextView row = new TextView(this);
+            row.setText(plugin.getName());
+            row.setTextColor(ContextCompat.getColor(this, R.color.on_surface));
+            row.setTextSize(13);
+            row.setPadding(paddingHorizontal, paddingVertical, paddingHorizontal, paddingVertical);
+            listContainer.addView(row);
+        }
     }
 
     private void showDayDetails(EventDay eventDay, @Nullable DayTypeId type) {

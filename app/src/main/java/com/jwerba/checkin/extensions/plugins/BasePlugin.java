@@ -4,20 +4,27 @@ public abstract class BasePlugin implements Plugin {
 
     PluginContext pluginContext;
     PluginManifest pluginManifest;
+    private boolean enabled;
 
+    /**
+     * "" only if {@link #initialize} hasn't run yet — that's a real transitional
+     * state, not a bug (see specs/006-plugin-loading/data-model.md "BasePlugin").
+     * Before this fix, these three getters always returned "", making every
+     * plugin collide under the same "" key in PluginManager.
+     */
     @Override
     public String getId() {
-        return "";
+        return pluginManifest != null ? pluginManifest.getId() : "";
     }
 
     @Override
     public String getName() {
-        return "";
+        return pluginManifest != null ? pluginManifest.getName() : "";
     }
 
     @Override
     public String getVersion() {
-        return "";
+        return pluginManifest != null ? pluginManifest.getVersion() : "";
     }
 
     @Override
@@ -28,17 +35,17 @@ public abstract class BasePlugin implements Plugin {
 
     @Override
     public void onEnable() {
-
+        this.enabled = true;
     }
 
     @Override
     public void onDisable() {
-
+        this.enabled = false;
     }
 
     @Override
     public boolean isEnabled() {
-        return false;
+        return enabled;
     }
 
     @Override

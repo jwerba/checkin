@@ -52,6 +52,9 @@ captures/
 .externalNativeBuild/
 .cxx/
 *.apk
+# specs/006-plugin-loading/: fixtures de test versionados a propósito (T007),
+# no build output — generados por :testplugin, ver su comentario en build.gradle.
+!app/src/androidTest/assets/*.apk
 output.json
 
 # IntelliJ

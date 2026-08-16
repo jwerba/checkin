@@ -161,4 +161,13 @@
         android:textColor="@color/on_surface_variant"
         android:textSize="13sp" />
 
+    <!-- specs/006-plugin-loading/ FR-012: uno de estos dos se muestra según
+         haya o no plugins cargados — ver MainActivity.renderPluginsSection(). -->
+    <LinearLayout
+        android:id="@+id/layout_plugins_list"
+        android:layout_width="match_parent"
+        android:layout_height="wrap_content"
+        android:orientation="vertical"
+        android:visibility="gone" />
+
 </LinearLayout>

@@ -1,0 +1,41 @@
+// specs/006-plugin-loading/: generador del fixture de test "plugin externo real"
+// (T007). NO es parte del grafo de dependencias de :app — :app no depende de
+// este módulo ni viceversa. Se compila una sola vez con
+// `./gradlew :testplugin:assembleDebug` y el .apk resultante se copia a mano a
+// app/src/androidTest/assets/test-plugin.apk (fixture binario versionado).
+//
+// Las clases en src/main/java/com/jwerba/checkin/extensions/plugins/ son stubs
+// de compilación, no las reales de :app — ver el comentario en cada archivo.
+apply plugin: 'com.android.application'
+
+android {
+    compileOptions {
+        sourceCompatibility JavaVersion.VERSION_11
+        targetCompatibility JavaVersion.VERSION_11
+    }
+    defaultConfig {
+        compileSdkVersion 34
+        applicationId "com.jwerba.checkin.testplugin"
+        minSdkVersion 26
+        targetSdkVersion 34
+        versionCode 1
+        versionName "1.0.0"
+    }
+    namespace 'com.jwerba.checkin.testplugin'
+    compileSdk 34
+
+    // specs/006-plugin-loading/ T007/T024: "noEntryClass" produce un .apk real
+    // y válido (mismo código, mismo classes.dex) pero sin el <meta-data> de
+    // entryClass en su manifest — fixture para el caso "PackageManager sí lo
+    // reconoce, pero no declara la clave esperada" de FR-007.
+    flavorDimensions "manifest"
+    productFlavors {
+        withEntryClass {
+            dimension "manifest"
+        }
+        noEntryClass {
+            dimension "manifest"
+            applicationIdSuffix ".noentryclass"
+        }
+    }
+}
