@@ -2,7 +2,9 @@ package com.jwerba.checkin;
 
 import android.content.Context;
 
+import com.jwerba.checkin.storage.CheckinDatabase;
 import com.jwerba.checkin.storage.DataManager;
+import com.jwerba.checkin.storage.DayTypeDao;
 
 import javax.inject.Singleton;
 
@@ -34,5 +36,11 @@ public class AppModule {
     @Singleton
     public DetectionStrategyManager provideDetectionStrategyManager(@ApplicationContext Context context) {
         return DetectionStrategyManager.getInstance(context);
+    }
+
+    @Provides
+    @Singleton
+    public DayTypeDao provideDayTypeDao(@ApplicationContext Context context) {
+        return CheckinDatabase.getInstance(context).dayTypeDao();
     }
 }

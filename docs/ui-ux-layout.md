@@ -49,44 +49,38 @@ ic_launcher.xml` con capas `background`/`foreground`), no como PNG plano — el 
 vive dentro de la zona segura de 66dp sobre un lienzo de 108dp para no recortarse en
 ninguna máscara de launcher (círculo, squircle, cuadrado redondeado, teardrop).
 
-## Sistema de marcas del calendario (extensible para plugins) — cerrado
+## Sistema de marcas del calendario — cerrado (specs/005-configurable-day-types/)
 
-Explorado para responder si el calendario admite que un plugin agregue su propio
-tipo de día sin necesitar un color exclusivo (con solo 5-6 tonos distinguibles en
-una paleta, ese enfoque no escala, y depender solo del color excluye a usuarios con
-daltonismo). Referencia visual completa, incluyendo una alternativa evaluada y
-descartada y una prueba de estrés con 5 tipos de día juntos en un mes real:
-`https://claude.ai/code/artifact/7b20f7dd-2996-45a0-b55e-9308785cd86f`.
+Reemplaza la primera versión de esta sección (disco + badge + anillo, ver
+historial de git), cerrada antes de que `specs/005-configurable-day-types/`
+resolviera que ningún tipo de día tiene sentido con `countsAsPresent() ==
+false` — esa spec eliminó el concepto por completo, así que la distinción
+"disco relleno vs. contorno punteado" que codificaba esa semántica ya no
+aplica a nada real.
 
-Cerrado con una marca de día compuesta por 3 capas independientes:
+Marca unificada, sin excepciones por tipo: **círculo relleno en `primary` +
+el ícono del tipo de día centrado adentro, tintado `on_primary`** (o, si el
+ícono es una imagen subida por el usuario, la imagen recortada en círculo tal
+cual, a color). Office, Holiday y cualquier tipo custom se ven con el mismo
+lenguaje visual — no hay ninguna capa ni tratamiento reservado para un tipo
+en particular. Mockup de referencia (aprobado, incluye la pantalla "Tipos de
+día" y el picker de marcado dinámico):
+`https://claude.ai/code/artifact/50e5d9ca-8abb-4c05-8036-0672b967fc79`.
 
-- **Disco**: relleno en `primary` = cuenta como presente (mismo tono para todos los
-  tipos que cuentan, incluido `OfficeDay`); solo contorno punteado = no cuenta
-  (patrón que ya usa `HolidayDay` hoy). Es la única capa con carga semántica de
-  color, y deliberadamente no crece con cada tipo nuevo.
-- **Badge**: ícono de 15-18dp en la esquina inferior derecha del disco — la capa
-  que un tipo de día (core o de un futuro plugin) declara para diferenciarse. Sin
-  límite práctico de cuántos badges distintos puede haber, a diferencia de los
-  colores. Tiene precedente directo en el check de "oficina verificada" del
-  mockup original de este documento.
-- **Anillo**: reservado para estado transitorio (hoy: "es hoy"), no para tipo de
-  día — evita que colisione con el badge.
+**Presets de ícono** ya implementados (`res/drawable/ic_day_type_preset_*.xml`,
+traducción 1:1 de los símbolos del mockup): Office (edificio con ventanas),
+Holiday (bandera), Viaje (avión inclinado con estela), Vacaciones (sombrilla
+de playa apaisada), Trabajo remoto/WFA (laptop). El usuario puede además subir
+su propia imagen como ícono de un tipo custom (ver `specs/005-configurable-day-types/data-model.md`,
+esquema `iconRef`).
 
-**Íconos de badge de referencia** para los tres tipos evaluados (ejemplos para
-cuando existan como plugins — no implica construirlos ahora, ver
-`docs/architecture-vision.md` paso 9):
-
-| Tipo de día | Badge elegido | Por qué |
-|---|---|---|
-| Vacaciones | Sol | Legible incluso a tamaño de badge; no compite con otros conceptos. |
-| Viaje de trabajo (paga la empresa) | Avión | Comunica "viaje"; reservado exclusivamente para el viaje pagado por la empresa. |
-| Work From Anywhere (viaje no pagado por la empresa) | Laptop | Comunica "trabajo remoto" en vez de "viaje" — deliberadamente distinto del avión para no confundirse con el tipo anterior. |
-
-**Implicación para la spec de puntos de extensión de UI para plugins** (paso 8 de
-la hoja de ruta de `architecture-vision.md`): cada `Day` type — core o de un
-plugin — declara la tupla `(¿cuenta como presente?, ícono de badge opcional)`; el
-renderer del calendario compone esa tupla sobre la plantilla del disco sin
-necesitar conocer el plugin concreto que la declaró.
+**Implicación para la spec de plugins** (hoja de ruta de
+`architecture-vision.md`): ya no hay "badge que un plugin declara" — un
+plugin va a *elegir* uno de los `DayType` ya existentes (core o custom) desde
+su propia configuración, no a definir un ícono ni un tipo nuevo. El contrato
+`specs/001-day-model-refactor/contracts/day-type-registration.md` que
+diseñaba un `register()` para que un plugin definiera su tipo queda superado
+por este cambio de filosofía (ver nota al inicio de ese archivo).
 
 ## Pantalla principal (Home)
 

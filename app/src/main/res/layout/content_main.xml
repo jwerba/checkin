@@ -49,61 +49,11 @@
         app:anotherMonthsDaysLabelsColor="@color/on_surface_variant"
         />
 
-    <!-- specs/004-visual-identity/: legend row matching the mockup's
-         ".legend"/".legend-item" — was missing entirely before. -->
-    <LinearLayout
-        android:layout_width="wrap_content"
-        android:layout_height="wrap_content"
-        android:layout_marginTop="4dp"
-        android:orientation="horizontal">
-
-        <LinearLayout
-            android:layout_width="wrap_content"
-            android:layout_height="wrap_content"
-            android:gravity="center_vertical"
-            android:orientation="horizontal">
-
-            <ImageView
-                android:layout_width="10dp"
-                android:layout_height="10dp"
-                android:contentDescription="@null"
-                android:src="@drawable/ic_day_marker_filled" />
-
-            <TextView
-                android:layout_width="wrap_content"
-                android:layout_height="wrap_content"
-                android:layout_marginStart="6dp"
-                android:text="@string/legend_label_office"
-                android:textColor="@color/on_surface_variant"
-                android:textSize="10.5sp" />
-
-        </LinearLayout>
-
-        <LinearLayout
-            android:layout_width="wrap_content"
-            android:layout_height="wrap_content"
-            android:layout_marginStart="14dp"
-            android:gravity="center_vertical"
-            android:orientation="horizontal">
-
-            <ImageView
-                android:layout_width="10dp"
-                android:layout_height="10dp"
-                android:contentDescription="@null"
-                android:src="@drawable/ic_day_marker_outlined" />
-
-            <TextView
-                android:layout_width="wrap_content"
-                android:layout_height="wrap_content"
-                android:layout_marginStart="6dp"
-                android:text="@string/legend_label_holiday"
-                android:textColor="@color/on_surface_variant"
-                android:textSize="10.5sp" />
-
-        </LinearLayout>
-
-    </LinearLayout>
-
+    <!-- specs/005-configurable-day-types/: the fixed Office/Holiday legend
+         row is removed (FR-013) — with a dynamic, user-extensible set of day
+         types, a fixed 2-item legend no longer represents the full universe
+         of types. Identifying a marked day's type is done by tapping it
+         (the marking picker highlights the current type). -->
     <LinearLayout
         android:layout_width="match_parent"
         android:layout_height="wrap_content"

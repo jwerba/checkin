@@ -1,55 +1,69 @@
 <?xml version="1.0" encoding="utf-8"?>
-<androidx.constraintlayout.widget.ConstraintLayout xmlns:android="http://schemas.android.com/apk/res/android"
+<!-- specs/005-configurable-day-types/: the day-marking picker — infinite
+     scroll wheel (mockup variant 5b), per explicit product decision.
+     Stacks the RecyclerView with a fixed selection band + top/bottom fade
+     overlays (mockup .wheel-selection-band / mask-image), then a hint line
+     explaining the loop. -->
+<LinearLayout xmlns:android="http://schemas.android.com/apk/res/android"
     xmlns:app="http://schemas.android.com/apk/res-auto"
-    xmlns:tools="http://schemas.android.com/tools"
-    android:layout_width="wrap_content"
+    android:layout_width="260dp"
     android:layout_height="wrap_content"
     android:background="@color/day_type_picker_background"
-    tools:context=".activities.DayTypeActivity">
+    android:orientation="vertical"
+    android:paddingTop="8dp"
+    android:paddingBottom="8dp">
 
-    <ImageButton
-        android:id="@+id/imageButtonOffice"
-        android:layout_width="64dp"
-        android:layout_height="70dp"
-        android:layout_margin="4dp"
-        android:adjustViewBounds="true"
-        android:background="@android:color/transparent"
-        android:contentDescription="@string/day_type_office"
-        android:scaleType="fitCenter"
-        android:src="@drawable/ic_day_marker_filled"
-        app:layout_constraintBottom_toBottomOf="parent"
-        app:layout_constraintEnd_toStartOf="@id/imageButtonHoliday"
-        app:layout_constraintStart_toStartOf="parent"
-        app:layout_constraintTop_toTopOf="parent" />
+    <FrameLayout
+        android:layout_width="match_parent"
+        android:layout_height="230dp">
 
-    <ImageButton
-        android:id="@+id/imageButtonHoliday"
-        android:layout_width="64dp"
-        android:layout_height="70dp"
-        android:layout_margin="4dp"
-        android:adjustViewBounds="true"
-        android:background="@android:color/transparent"
-        android:contentDescription="@string/day_type_holiday"
-        android:scaleType="fitCenter"
-        android:src="@drawable/ic_day_marker_outlined"
-        app:layout_constraintBottom_toBottomOf="parent"
-        app:layout_constraintEnd_toStartOf="@id/imageButtonClear"
-        app:layout_constraintStart_toEndOf="@id/imageButtonOffice"
-        app:layout_constraintTop_toTopOf="parent" />
+        <androidx.recyclerview.widget.RecyclerView
+            android:id="@+id/recycler_view_day_type_picker"
+            android:layout_width="match_parent"
+            android:layout_height="match_parent" />
 
-    <ImageButton
-        android:id="@+id/imageButtonClear"
-        android:layout_width="64dp"
-        android:layout_height="70dp"
-        android:layout_margin="4dp"
-        android:adjustViewBounds="true"
-        android:background="@android:color/transparent"
-        android:contentDescription="@string/day_type_clear"
-        android:scaleType="fitCenter"
-        android:src="@drawable/regular"
-        app:layout_constraintBottom_toBottomOf="parent"
-        app:layout_constraintEnd_toEndOf="parent"
-        app:layout_constraintStart_toEndOf="@id/imageButtonHoliday"
-        app:layout_constraintTop_toTopOf="parent" />
+        <View
+            android:layout_width="match_parent"
+            android:layout_height="46dp"
+            android:layout_gravity="center"
+            android:background="@drawable/bg_wheel_selection_band" />
 
-</androidx.constraintlayout.widget.ConstraintLayout>
+        <View
+            android:layout_width="match_parent"
+            android:layout_height="26dp"
+            android:layout_gravity="top"
+            android:background="@drawable/bg_wheel_fade_top" />
+
+        <View
+            android:layout_width="match_parent"
+            android:layout_height="26dp"
+            android:layout_gravity="bottom"
+            android:background="@drawable/bg_wheel_fade_bottom" />
+
+    </FrameLayout>
+
+    <LinearLayout
+        android:layout_width="match_parent"
+        android:layout_height="wrap_content"
+        android:layout_marginTop="6dp"
+        android:gravity="center"
+        android:orientation="horizontal">
+
+        <ImageView
+            android:layout_width="11dp"
+            android:layout_height="11dp"
+            android:contentDescription="@null"
+            android:src="@drawable/ic_loop"
+            app:tint="@color/on_surface_variant" />
+
+        <TextView
+            android:layout_width="wrap_content"
+            android:layout_height="wrap_content"
+            android:layout_marginStart="5dp"
+            android:text="@string/day_type_wheel_hint"
+            android:textColor="@color/on_surface_variant"
+            android:textSize="10.5sp" />
+
+    </LinearLayout>
+
+</LinearLayout>

@@ -1,9 +1,10 @@
 package com.jwerba.checkin;
 
+import android.graphics.drawable.Drawable;
+
 import com.applandeo.materialcalendarview.EventDay;
 import com.jwerba.checkin.model.Day;
 import com.jwerba.checkin.model.DayTypeId;
-import com.jwerba.checkin.model.HolidayDay;
 
 import java.time.DayOfWeek;
 import java.time.LocalDate;
@@ -13,7 +14,6 @@ import java.util.Calendar;
 import java.util.HashMap;
 import java.util.List;
 import java.util.Map;
-import java.util.stream.Collectors;
 
 /**
  * Snapshot of everything the calendar screen needs to render for a given
@@ -22,11 +22,17 @@ import java.util.stream.Collectors;
  * requiredDays/missingDays follow the definition the product settled on
  * (specs/001-day-model-refactor/spec.md FR-004): requiredDays is a flat
  * round(workingDays * 0.6) target, and missingDays is that target minus the
- * count of days where {@link Day#countsAsPresent()} is true — holidays count
- * toward that sum too (HolidayDay.countsAsPresent() == true), which is what
- * makes missingDays come out numerically equivalent to the pre-refactor
- * formula that instead subtracted holidays directly from the target (see
- * research.md for the equivalence).
+ * count of marked days in the month — every day type counts toward that sum
+ * (specs/005-configurable-day-types/ removed {@code countsAsPresent()}
+ * entirely, since no day type ever returned {@code false} from it), which is
+ * what makes missingDays come out numerically equivalent to the
+ * pre-refactor formula that instead subtracted holidays directly from the
+ * target (see specs/001-day-model-refactor/research.md for the equivalence).
+ *
+ * Stays deliberately {@code Context}-free (specs/003-configurable-quota/) —
+ * the caller resolves each day type's marker {@link Drawable} up front (see
+ * {@link com.jwerba.checkin.activities.DayTypeMarkerFactory}) and passes the
+ * lookup in, rather than this class touching resources itself.
  */
 public class CalendarUiState {
 
@@ -43,21 +49,33 @@ public class CalendarUiState {
         this.dayTypeMap = dayTypeMap;
     }
 
-    public static CalendarUiState compute(int year, int month, List<Day> allDays, double quotaRatio) {
-        List<Day> days = allDays.stream()
+    /**
+     * @param markerDrawables lookup from a day type's {@code stableId}
+     *                        (DayTypeId#toStableId()) to its already-composed
+     *                        marker Drawable — built by the caller (which has
+     *                        Context), see
+     *                        DayTypeMarkerFactory#createMarker.
+     */
+    public static CalendarUiState compute(int year, int month, List<Day> allDays, double quotaRatio,
+                                           Map<String, Drawable> markerDrawables) {
+        int presentDays = (int) allDays.stream()
                 .filter(d -> d.getDate().getYear() == year && d.getDate().getMonthValue() == month)
-                .collect(Collectors.toList());
+                .count();
 
-        int presentDays = 0;
+        // Markers/dayTypeMap are built from ALL days, not just the requested
+        // month: the calendar grid also renders leading/trailing days from
+        // adjacent months (e.g. early August while viewing July), and those
+        // cells need their marker too — only the quota math above stays
+        // scoped to the exact month being viewed.
         Map<String, DayTypeId> dayTypeMap = new HashMap<>();
         List<EventDay> events = new ArrayList<>();
-        for (Day day : days) {
-            if (day.countsAsPresent()) {
-                presentDays++;
-            }
+        for (Day day : allDays) {
             Calendar cal = localDateToCalendar(day.getDate());
             dayTypeMap.put(dateKey(cal), day.getTypeId());
-            events.add(new EventDay(cal, drawableFor(day)));
+            Drawable marker = markerDrawables.get(day.getTypeId().toStableId());
+            if (marker != null) {
+                events.add(new EventDay(cal, marker));
+            }
         }
 
         int requiredDays = getExpectedPresenceDays(year, month, quotaRatio);
@@ -69,16 +87,6 @@ public class CalendarUiState {
     public static String dateKey(Calendar cal) {
         return String.format("%d-%d-%d",
                 cal.get(Calendar.YEAR), cal.get(Calendar.MONTH), cal.get(Calendar.DAY_OF_MONTH));
-    }
-
-    private static int drawableFor(Day day) {
-        if (day instanceof HolidayDay) {
-            return R.drawable.ic_day_marker_outlined;
-        }
-        // OfficeDay is the only other core type resolvable today; an
-        // unrecognized type never reaches here (DayTypeRegistry filters it
-        // out before DataManager exposes it — see FR-007).
-        return R.drawable.ic_day_marker_filled;
     }
 
     /**

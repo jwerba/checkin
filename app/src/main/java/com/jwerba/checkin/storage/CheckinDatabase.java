@@ -9,7 +9,7 @@ import androidx.room.RoomDatabase;
 import androidx.room.migration.Migration;
 import androidx.sqlite.db.SupportSQLiteDatabase;
 
-@Database(entities = {DayEntity.class}, version = 3, exportSchema = false)
+@Database(entities = {DayEntity.class, DayTypeEntity.class}, version = 4, exportSchema = false)
 public abstract class CheckinDatabase extends RoomDatabase {
 
     private static final String DATABASE_NAME = "checkInDatabase";
@@ -17,6 +17,8 @@ public abstract class CheckinDatabase extends RoomDatabase {
     private static volatile CheckinDatabase instance;
 
     public abstract DayDao dayDao();
+
+    public abstract DayTypeDao dayTypeDao();
 
     /**
      * The legacy SQLiteOpenHelper-based storage left existing installs on DB
@@ -70,6 +72,47 @@ public abstract class CheckinDatabase extends RoomDatabase {
         }
     };
 
+    /**
+     * Adds the "day_types" table (specs/005-configurable-day-types/) and
+     * seeds the two protected rows — "core.office"/"core.holiday" — that
+     * MIGRATION_2_3 already normalized every persisted `dates.type` value
+     * down to, so no data translation is needed here, only the reference
+     * table itself. Rebuilds "dates" (same pattern as MIGRATION_1_2/2_3)
+     * because Room requires the foreign key declared on
+     * {@link DayEntity#type} to be present from the table's CREATE
+     * statement — SQLite has no ALTER TABLE ... ADD CONSTRAINT.
+     */
+    static final Migration MIGRATION_3_4 = new Migration(3, 4) {
+        @Override
+        public void migrate(@NonNull SupportSQLiteDatabase database) {
+            database.execSQL(
+                    "CREATE TABLE day_types (" +
+                            "stableId TEXT NOT NULL PRIMARY KEY, " +
+                            "name TEXT, " +
+                            "iconRef TEXT NOT NULL, " +
+                            "deletable INTEGER NOT NULL)");
+            database.execSQL(
+                    "INSERT INTO day_types (stableId, name, iconRef, deletable) VALUES " +
+                            "('core.office', NULL, 'preset:office', 0)");
+            database.execSQL(
+                    "INSERT INTO day_types (stableId, name, iconRef, deletable) VALUES " +
+                            "('core.holiday', NULL, 'preset:holiday', 0)");
+
+            database.execSQL("ALTER TABLE dates RENAME TO dates_old");
+            database.execSQL(
+                    "CREATE TABLE dates (" +
+                            "id INTEGER NOT NULL, " +
+                            "type TEXT NOT NULL, " +
+                            "PRIMARY KEY(id), " +
+                            "FOREIGN KEY(type) REFERENCES day_types(stableId) ON DELETE CASCADE)");
+            database.execSQL("CREATE INDEX index_dates_type ON dates(type)");
+            database.execSQL(
+                    "INSERT INTO dates (id, type) SELECT id, type FROM dates_old " +
+                            "WHERE id IS NOT NULL AND type IS NOT NULL");
+            database.execSQL("DROP TABLE dates_old");
+        }
+    };
+
     public static CheckinDatabase getInstance(Context context) {
         if (instance == null) {
             synchronized (CheckinDatabase.class) {
@@ -78,7 +121,7 @@ public abstract class CheckinDatabase extends RoomDatabase {
                                     context.getApplicationContext(),
                                     CheckinDatabase.class,
                                     DATABASE_NAME)
-                            .addMigrations(MIGRATION_1_2, MIGRATION_2_3)
+                            .addMigrations(MIGRATION_1_2, MIGRATION_2_3, MIGRATION_3_4)
                             .build();
                 }
             }

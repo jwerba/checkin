@@ -25,8 +25,6 @@
          separate views now, matching the two-tile mockup layout) -->
     <string name="stat_label_required">Required days</string>
     <string name="stat_label_remaining">Remaining</string>
-    <string name="legend_label_office">Office</string>
-    <string name="legend_label_holiday">Holiday</string>
 
     <!-- Navigation drawer -->
     <string name="app_wordmark">checkin</string>
@@ -59,9 +57,43 @@
     <string name="shake_detector_content_text_format">Shake Force: %1$s speed= %2$s</string>
 
     <!-- Day type picker -->
-    <string name="day_type_office">Mark as office day</string>
-    <string name="day_type_holiday">Mark as holiday</string>
     <string name="day_type_clear">Clear this day\'s mark</string>
+    <string name="day_type_wheel_hint">The wheel loops — after the last type it wraps back to Clear</string>
+
+    <!-- specs/005-configurable-day-types/: display names for the two
+         protected core types (list rows, picker rows). -->
+    <string name="day_type_name_office">Office</string>
+    <string name="day_type_name_holiday">Holiday</string>
+
+    <!-- Navigation drawer: "Tipos de día" entry -->
+    <string name="nav_item_day_types">Day types</string>
+    <string name="nav_item_day_types_subtitle">Custom calendar markers</string>
+
+    <!-- "Tipos de día" list screen -->
+    <string name="title_activity_day_types">Day types</string>
+    <string name="day_type_add">Add day type</string>
+    <string name="day_type_action_edit">Edit</string>
+    <string name="day_type_action_delete">Delete</string>
+
+    <!-- Day type alta/edición form -->
+    <string name="title_activity_day_type_form_add">New day type</string>
+    <string name="title_activity_day_type_form_edit">Edit day type</string>
+    <string name="day_type_form_name_label">Name</string>
+    <string name="day_type_form_name_hint">e.g. Business trip</string>
+    <string name="day_type_form_icon_label">Icon</string>
+    <string name="day_type_form_upload_cell">Upload image</string>
+    <string name="day_type_form_save">Save</string>
+    <string name="day_type_form_name_required_error">Name is required</string>
+    <string name="day_type_form_upload_not_square_error">The image must be roughly square</string>
+    <string name="day_type_form_upload_too_small_error">Image is too small (minimum 96×96)</string>
+    <string name="day_type_form_upload_too_large_error">Image is too large (maximum 4096×4096, 5MB)</string>
+    <string name="day_type_form_upload_invalid_error">Couldn\'t read that image</string>
+
+    <!-- Delete confirmation dialog (US3) -->
+    <string name="day_type_delete_confirm_title">Delete this day type?</string>
+    <string name="day_type_delete_confirm_message">Every day marked with \"%1$s\" will also be removed from the calendar. This can\'t be undone.</string>
+    <string name="day_type_delete_confirm_action">Delete</string>
+    <string name="day_type_delete_cancel_action">Cancel</string>
 
     <!-- Accessibility -->
     <string name="app_logo_content_description">App logo</string>

@@ -164,8 +164,8 @@ Orden por dependencia; cada ítem es una spec independiente salvo el 0 y el 1
    `HolidayDay`, los únicos dos tipos del núcleo), resolviendo las preguntas abiertas
    de la sección anterior. Incluye migración de los datos persistidos hoy como
    `DayType` enum/`DayEntity.type` (int → texto con namespace). El mecanismo de
-   registro de tipos nuevos (`register()`) queda deliberadamente fuera — se construye
-   recién en el paso 5, cuando exista un llamador real.
+   registro de tipos nuevos (`register()`) queda deliberadamente fuera — el paso 7
+   termina reemplazándolo por completo en vez de construirlo (ver nota ahí).
 4. **Spec: implementación de la UI/UX** de `docs/ui-ux-layout.md` (Home con tarjeta de
    2 números, drawer nuevo) sobre lo que ya existe tras el paso 3 — sin esperar a que
    existan cuota configurable ni plugins reales:
@@ -183,15 +183,28 @@ Orden por dependencia; cada ítem es una spec independiente salvo el 0 y el 1
    logo del drawer, ícono de app como Adaptive Icon real). Se hace antes de la carga de
    plugins para que el refactor de plugins (pasos 7–10) ya construya sobre la UI/UX
    definitiva, en vez de tener que retocar pantallas nuevas dos veces.
-7. **Spec: carga de plugins** — formalizar los internos existentes y agregar carga de
-   externos (`.jar` en `plugins/`, escaneo + instalación + carga por reflection). Acá
-   se implementa el `register()` de tipos de día que el paso 3 dejó documentado pero
-   sin construir — es el primer llamador real.
-8. **Spec: puntos de extensión de UI para plugins** (secciones de calendario, secciones
+7. **Spec: tipos de día configurables por el usuario** (`specs/005-configurable-day-types/`,
+   completa) — reemplaza la jerarquía fija `Day`/`OfficeDay`/`HolidayDay` (paso 3) por
+   un modelo dinámico respaldado por una tabla `day_types`: el usuario crea, edita y
+   elimina tipos de día propios (nombre + ícono) desde una pantalla nueva, y puede
+   cambiar el ícono de Office/Holiday (no su nombre ni eliminarlos). Se hace antes de
+   la carga de plugins porque **cambia la filosofía de esa spec**: el contrato
+   `register()` que `specs/001-day-model-refactor/contracts/day-type-registration.md`
+   había diseñado para que un plugin *definiera* su propio tipo queda superado — un
+   plugin va a *elegir* uno de los tipos ya existentes (core o custom) desde su propia
+   configuración, no a definir uno nuevo (ver `specs/005-configurable-day-types/contracts/day-type-storage.md`).
+8. **Spec: carga de plugins** — formalizar los internos existentes y agregar carga de
+   externos (`.jar` en `plugins/`, escaneo + instalación + carga por reflection). Ya
+   no implementa ningún `register()` de tipos de día (superado por el paso 7) — un
+   plugin que quiera marcar el calendario simplemente lista los `DayType` existentes
+   (vía el DAO que el paso 7 dejó listo) y el usuario elige cuál usar desde la
+   configuración del propio plugin.
+9. **Spec: puntos de extensión de UI para plugins** (secciones de calendario, secciones
    de configuración) — le da contenido real a la sección "Plugins" que el paso 4 dejó
    como placeholder.
-9. **Spec: acceso de plugins a eventos de ciclo de vida** de la app (init, suspensión,
-   datos cargados, etc.).
-10. **Spec: migrar detección Wi-Fi y geolocalización a plugins**, y migrar `WFA_DAY` a
-    plugin interno, sobre la infraestructura de los pasos 7–9 — acá el plugin de Wi-Fi
-    recupera su propia pantalla de configuración de SSID.
+10. **Spec: acceso de plugins a eventos de ciclo de vida** de la app (init, suspensión,
+    datos cargados, etc.).
+11. **Spec: migrar detección Wi-Fi y geolocalización a plugins**, y migrar `WFA_DAY` a
+    plugin interno, sobre la infraestructura de los pasos 8–10 — acá el plugin de Wi-Fi
+    recupera su propia pantalla de configuración de SSID, eligiendo (paso 7) qué
+    `DayType` marcar cuando detecta presencia.

@@ -1,0 +1,27 @@
+<?xml version="1.0" encoding="utf-8"?>
+<!-- specs/005-configurable-day-types/: "Tipos de día" list screen. Own plain
+     Toolbar, same pattern as activity_general.xml (specs/004-visual-identity/)
+     so the app bar stays transparent instead of the theme's automatic
+     DarkActionBar fill. -->
+<LinearLayout xmlns:android="http://schemas.android.com/apk/res/android"
+    xmlns:app="http://schemas.android.com/apk/res-auto"
+    android:layout_width="match_parent"
+    android:layout_height="match_parent"
+    android:orientation="vertical">
+
+    <androidx.appcompat.widget.Toolbar
+        android:id="@+id/toolbar_day_types"
+        android:layout_width="match_parent"
+        android:layout_height="?attr/actionBarSize"
+        android:background="?attr/colorSurface"
+        app:title="@string/title_activity_day_types"
+        app:titleTextColor="@color/on_surface" />
+
+    <androidx.recyclerview.widget.RecyclerView
+        android:id="@+id/recycler_view_day_types"
+        android:layout_width="match_parent"
+        android:layout_height="match_parent"
+        android:clipToPadding="false"
+        android:paddingBottom="16dp" />
+
+</LinearLayout>

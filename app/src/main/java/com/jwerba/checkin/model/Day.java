@@ -5,20 +5,27 @@ import androidx.annotation.Nullable;
 import java.time.LocalDate;
 
 /**
- * Base type for anything markable on the calendar. Concrete subtypes (core or,
- * in a future spec, plugin-provided) fix {@link #getTypeId()} and
- * {@link #countsAsPresent()} — see specs/001-day-model-refactor/data-model.md.
+ * A calendar day marked with a day type. Used to be an abstract base with a
+ * subclass per type ({@code OfficeDay}/{@code HolidayDay}) and an abstract
+ * {@code countsAsPresent()} — collapsed to this single concrete class by
+ * specs/005-configurable-day-types/, since no day type ever returned
+ * {@code false} from {@code countsAsPresent()} and type-specific behavior no
+ * longer exists (a day type is now just data: name + icon, resolved from
+ * {@link com.jwerba.checkin.model.registry.DayTypeRegistry}, not a Java
+ * type).
  */
-public abstract class Day {
+public final class Day {
     private final LocalDate date;
+    private final DayTypeId typeId;
     private final String description;
 
-    protected Day(LocalDate date) {
-        this(date, null);
+    public Day(LocalDate date, DayTypeId typeId) {
+        this(date, typeId, null);
     }
 
-    protected Day(LocalDate date, @Nullable String description) {
+    public Day(LocalDate date, DayTypeId typeId, @Nullable String description) {
         this.date = date;
+        this.typeId = typeId;
         this.description = description;
     }
 
@@ -31,9 +38,9 @@ public abstract class Day {
         return description;
     }
 
-    public abstract DayTypeId getTypeId();
-
-    public abstract boolean countsAsPresent();
+    public DayTypeId getTypeId() {
+        return typeId;
+    }
 
     @Override
     public boolean equals(@Nullable Object obj) {

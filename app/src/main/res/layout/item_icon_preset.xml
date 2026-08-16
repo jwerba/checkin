@@ -1,0 +1,24 @@
+<?xml version="1.0" encoding="utf-8"?>
+<!-- specs/005-configurable-day-types/: one cell of the icon-picker grid —
+     either a preset (rendered exactly as it composes on the calendar) or
+     the trailing "upload image" cell. -->
+<FrameLayout xmlns:android="http://schemas.android.com/apk/res/android"
+    android:layout_width="56dp"
+    android:layout_height="56dp"
+    android:layout_margin="6dp">
+
+    <ImageView
+        android:id="@+id/image_view_icon_cell"
+        android:layout_width="44dp"
+        android:layout_height="44dp"
+        android:layout_gravity="center"
+        android:contentDescription="@null" />
+
+    <View
+        android:id="@+id/view_selection_ring"
+        android:layout_width="match_parent"
+        android:layout_height="match_parent"
+        android:background="@drawable/bg_icon_selection_ring"
+        android:visibility="gone" />
+
+</FrameLayout>

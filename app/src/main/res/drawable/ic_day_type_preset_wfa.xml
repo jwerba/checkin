@@ -1,0 +1,19 @@
+<?xml version="1.0" encoding="utf-8"?>
+<!-- specs/005-configurable-day-types/: preset day-type icon "Trabajo remoto"
+     (WFA) — 1:1 translation of the approved mockup symbol #dt-laptop. The
+     screen is a real punched-through hole (fillType evenOdd, same technique
+     as ic_presence_pin.xml's windows), not a second color, so it stays
+     see-through against whatever the marker's background is. -->
+<vector xmlns:android="http://schemas.android.com/apk/res/android"
+    android:width="24dp"
+    android:height="24dp"
+    android:viewportWidth="24"
+    android:viewportHeight="24">
+    <path
+        android:pathData="M4,4.5H20V15H4Z M6.6,6.7H17.4V12.7H6.6Z"
+        android:fillColor="#FF000000"
+        android:fillType="evenOdd" />
+    <path
+        android:pathData="M1.8,16H22.2V18.6H1.8Z"
+        android:fillColor="#FF000000" />
+</vector>

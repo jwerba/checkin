@@ -1,10 +1,9 @@
 package com.jwerba.checkin.model;
 
 import static com.google.common.truth.Truth.assertThat;
+import static org.junit.Assert.assertThrows;
 
 import org.junit.Test;
-
-import java.time.LocalDate;
 
 public class DayTypeIdTest {
 
@@ -21,24 +20,41 @@ public class DayTypeIdTest {
     }
 
     @Test
+    public void customId_composesWithTheCustomPrefix() {
+        DayTypeId id = DayTypeId.custom("a1b2c3");
+
+        assertThat(id.toStableId()).isEqualTo("custom.a1b2c3");
+    }
+
+    @Test
     public void equals_isBasedOnTheComposedStableId() {
         assertThat(DayTypeId.core("office")).isEqualTo(DayTypeId.core("office"));
         assertThat(DayTypeId.core("office")).isNotEqualTo(DayTypeId.core("holiday"));
     }
 
     @Test
-    public void officeDay_hasTheExpectedTypeIdAndCountsAsPresent() {
-        OfficeDay day = new OfficeDay(LocalDate.of(2026, 7, 6));
+    public void fromStableId_roundTripsCoreIds() {
+        DayTypeId id = DayTypeId.core("holiday");
 
-        assertThat(day.getTypeId()).isEqualTo(DayTypeId.core("office"));
-        assertThat(day.countsAsPresent()).isTrue();
+        assertThat(DayTypeId.fromStableId(id.toStableId())).isEqualTo(id);
     }
 
     @Test
-    public void holidayDay_hasTheExpectedTypeIdAndCountsAsPresent() {
-        HolidayDay day = new HolidayDay(LocalDate.of(2026, 7, 9));
+    public void fromStableId_roundTripsCustomIds() {
+        DayTypeId id = DayTypeId.custom("a1b2c3");
 
-        assertThat(day.getTypeId()).isEqualTo(DayTypeId.core("holiday"));
-        assertThat(day.countsAsPresent()).isTrue();
+        assertThat(DayTypeId.fromStableId(id.toStableId())).isEqualTo(id);
+    }
+
+    @Test
+    public void fromStableId_roundTripsPluginIds() {
+        DayTypeId id = DayTypeId.plugin("travel", "worktravel");
+
+        assertThat(DayTypeId.fromStableId(id.toStableId())).isEqualTo(id);
+    }
+
+    @Test
+    public void fromStableId_rejectsAnUnrecognizedNamespace() {
+        assertThrows(IllegalArgumentException.class, () -> DayTypeId.fromStableId("unknown.office"));
     }
 }

@@ -6,7 +6,7 @@ import androidx.lifecycle.LiveData;
 import androidx.lifecycle.Transformations;
 
 import com.jwerba.checkin.model.Day;
-import com.jwerba.checkin.model.registry.DayTypeRegistry;
+import com.jwerba.checkin.model.DayTypeId;
 
 import java.time.LocalDate;
 import java.util.ArrayList;
@@ -35,7 +35,6 @@ public class DataManager {
 
     private final ExecutorService executor = Executors.newSingleThreadExecutor();
     private final DayDao dayDao;
-    private final DayTypeRegistry dayTypeRegistry;
 
     public static synchronized DataManager getInstance(Context context) {
         if (ourInstance == null) {
@@ -46,7 +45,6 @@ public class DataManager {
 
     private DataManager(Context context) {
         this.dayDao = CheckinDatabase.getInstance(context).dayDao();
-        this.dayTypeRegistry = new DayTypeRegistry();
     }
 
     public List<Day> get(int year, int month) {
@@ -69,6 +67,9 @@ public class DataManager {
      * Reactive counterpart to {@link #getAll()}: emits whenever the
      * underlying Room table changes, regardless of which thread/component
      * wrote it, so observers don't need to manually re-fetch after a write.
+     * {@code toDays} runs on whichever thread delivers the LiveData value
+     * (the main thread) — it must stay pure computation, no Room access
+     * (see {@link #toDays}).
      */
     public LiveData<List<Day>> getAllLiveData() {
         return Transformations.map(dayDao.observeAll(), this::toDays);
@@ -77,16 +78,18 @@ public class DataManager {
     /**
      * Applies a selection coming from the day-type picker: either a stable
      * day-type id (marks the day with that type) or {@link #CLEAR_SELECTION}
-     * (removes any marking for that date). An unrecognized, non-clear
-     * selection is ignored rather than persisted (FR-007/FR-010 fallback —
-     * shouldn't happen since the picker only offers known types).
+     * (removes any marking for that date). {@code selection} always came
+     * from a real row the picker just displayed (specs/005-configurable-day-types/
+     * DayTypeActivity), and the foreign key on {@link DayEntity#type} rejects
+     * anything that doesn't reference an existing "day_types" row at write
+     * time — so no separate existence check is needed here.
      */
     public void applySelection(LocalDate date, String selection) {
         if (CLEAR_SELECTION.equals(selection)) {
             clear(date);
             return;
         }
-        dayTypeRegistry.resolve(selection, date, null).ifPresent(this::add);
+        add(new Day(date, DayTypeId.fromStableId(selection), null));
     }
 
     public void add(Day day) {
@@ -114,11 +117,16 @@ public class DataManager {
         return toDays(dayDao.getAll());
     }
 
+    /**
+     * Pure conversion, no Room access — every persisted {@code type} is
+     * guaranteed by the "day_types" foreign key to be well-formed
+     * (specs/005-configurable-day-types/), so this never needs to look
+     * anything up, only parse the stableId back into a {@link DayTypeId}.
+     */
     private List<Day> toDays(List<DayEntity> entities) {
         List<Day> days = new ArrayList<>();
         for (DayEntity entity : entities) {
-            dayTypeRegistry.resolve(entity.type, LocalDate.ofEpochDay(entity.id), null)
-                    .ifPresent(days::add);
+            days.add(new Day(LocalDate.ofEpochDay(entity.id), DayTypeId.fromStableId(entity.type), null));
         }
         return days;
     }

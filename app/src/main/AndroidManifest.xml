@@ -44,6 +44,17 @@
             android:label="@string/title_activity_general"
             android:theme="@style/AppTheme.NoActionBar"
             android:parentActivityName=".activities.MainActivity" />
+        <activity
+            android:name=".activities.DayTypesActivity"
+            android:exported="false"
+            android:label="@string/title_activity_day_types"
+            android:theme="@style/AppTheme.NoActionBar"
+            android:parentActivityName=".activities.MainActivity" />
+        <activity
+            android:name=".activities.DayTypeFormActivity"
+            android:exported="false"
+            android:theme="@style/AppTheme.NoActionBar"
+            android:parentActivityName=".activities.DayTypesActivity" />
 
         <receiver android:name=".geolocation.GeofenceBroadcastReceiver" android:enabled="true"
             android:exported="false">

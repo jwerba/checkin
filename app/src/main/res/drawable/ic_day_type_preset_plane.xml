@@ -1,0 +1,29 @@
+<?xml version="1.0" encoding="utf-8"?>
+<!-- specs/005-configurable-day-types/: preset day-type icon "Viaje" — 1:1
+     translation of the approved mockup symbol #dt-plane (banked airplane
+     silhouette + curved trail). android:pathData reuses the mockup's SVG "d"
+     strings verbatim — Android's vector path grammar is SVG-compatible. The
+     group's pivot(12,12)/rotation/scale reproduces the mockup's
+     "translate(12,12) scale(0.82) rotate(38) translate(-12,-12)". -->
+<vector xmlns:android="http://schemas.android.com/apk/res/android"
+    android:width="24dp"
+    android:height="24dp"
+    android:viewportWidth="24"
+    android:viewportHeight="24">
+    <group
+        android:pivotX="12"
+        android:pivotY="12"
+        android:rotation="38"
+        android:scaleX="0.82"
+        android:scaleY="0.82">
+        <path
+            android:pathData="M21 15.5v-2l-8-5V3.5C13 2.67 12.33 2 11.5 2S10 2.67 10 3.5V8.5l-8 5v2l8-2.5V18l-2.5 1.5V21l4-1 4 1v-1.5L13 18v-5l8 2.5z"
+            android:fillColor="#FF000000" />
+        <path
+            android:pathData="M6 19c2.2-1.8 4-1.6 5 .3"
+            android:fillColor="#00000000"
+            android:strokeColor="#FF000000"
+            android:strokeWidth="2"
+            android:strokeLineCap="round" />
+    </group>
+</vector>

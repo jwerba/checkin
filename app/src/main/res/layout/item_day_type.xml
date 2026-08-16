@@ -1,0 +1,58 @@
+<?xml version="1.0" encoding="utf-8"?>
+<!-- specs/005-configurable-day-types/: one row of the "Tipos de día" list —
+     the composed marker (círculo + ícono), the name, and edit/delete actions
+     (delete only visible when the row's type is deletable). -->
+<LinearLayout xmlns:android="http://schemas.android.com/apk/res/android"
+    xmlns:app="http://schemas.android.com/apk/res-auto"
+    android:layout_width="match_parent"
+    android:layout_height="wrap_content"
+    android:background="?attr/selectableItemBackground"
+    android:gravity="center_vertical"
+    android:orientation="horizontal"
+    android:paddingStart="20dp"
+    android:paddingTop="10dp"
+    android:paddingEnd="8dp"
+    android:paddingBottom="10dp">
+
+    <ImageView
+        android:id="@+id/image_view_marker"
+        android:layout_width="36dp"
+        android:layout_height="36dp"
+        android:contentDescription="@null" />
+
+    <TextView
+        android:id="@+id/text_view_name"
+        android:layout_width="0dp"
+        android:layout_height="wrap_content"
+        android:layout_marginStart="14dp"
+        android:layout_weight="1"
+        android:textColor="@color/on_surface"
+        android:textSize="14sp"
+        android:textStyle="bold" />
+
+    <!-- specs/005-configurable-day-types/: hidden until US2 wires edit
+         (T037) — every row becomes editable there, core rows included. -->
+    <ImageButton
+        android:id="@+id/button_edit"
+        android:layout_width="40dp"
+        android:layout_height="40dp"
+        android:background="?attr/selectableItemBackgroundBorderless"
+        android:contentDescription="@string/day_type_action_edit"
+        android:src="@drawable/ic_edit"
+        android:visibility="gone"
+        app:tint="@color/on_surface_variant" />
+
+    <!-- Hidden until US3 wires delete (T040) — only shown for deletable
+         (custom) rows even then, never for Office/Holiday. -->
+    <ImageButton
+        android:id="@+id/button_delete"
+        android:layout_width="40dp"
+        android:layout_height="40dp"
+        android:layout_marginStart="2dp"
+        android:background="?attr/selectableItemBackgroundBorderless"
+        android:contentDescription="@string/day_type_action_delete"
+        android:src="@drawable/ic_delete"
+        android:visibility="gone"
+        app:tint="@color/on_surface_variant" />
+
+</LinearLayout>

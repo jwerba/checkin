@@ -1,8 +1,10 @@
 package com.jwerba.checkin.storage;
 
 import static com.google.common.truth.Truth.assertThat;
+import static org.junit.Assert.assertThrows;
 
 import android.content.Context;
+import android.database.sqlite.SQLiteConstraintException;
 
 import androidx.room.Room;
 import androidx.test.core.app.ApplicationProvider;
@@ -19,23 +21,41 @@ import java.util.List;
  * Runs against a fresh in-memory Room database (not the app's real,
  * disk-backed CheckinDatabase.getInstance() singleton) so it never touches
  * real device data.
+ *
+ * specs/005-configurable-day-types/ added a foreign key from
+ * {@code dates.type} to {@code day_types.stableId} — every test that inserts
+ * a {@link DayEntity} now seeds the referenced {@code day_types} row first,
+ * the same way a real install always has (day_types is seeded by
+ * MIGRATION_3_4 before any date can be marked).
  */
 @RunWith(AndroidJUnit4.class)
 public class DayDaoTest {
 
     private CheckinDatabase db;
     private DayDao dao;
+    private DayTypeDao dayTypeDao;
 
     @Before
     public void createDb() {
         Context context = ApplicationProvider.getApplicationContext();
         db = Room.inMemoryDatabaseBuilder(context, CheckinDatabase.class).build();
         dao = db.dayDao();
+        dayTypeDao = db.dayTypeDao();
+        seedDayType("core.office");
+        seedDayType("core.holiday");
     }
 
     @After
     public void closeDb() {
         db.close();
+    }
+
+    private void seedDayType(String stableId) {
+        DayTypeEntity entity = new DayTypeEntity();
+        entity.stableId = stableId;
+        entity.iconRef = "preset:office";
+        entity.deletable = false;
+        dayTypeDao.upsert(entity);
     }
 
     @Test
@@ -92,17 +112,22 @@ public class DayDaoTest {
         assertThat(all.get(0).id).isEqualTo(1);
     }
 
-    /** FR-007: an unrecognized type string is stored as-is, not rejected. */
+    /**
+     * specs/005-configurable-day-types/ tightened this on purpose: a
+     * {@code dates.type} now MUST reference an existing {@code day_types}
+     * row (enforced by the foreign key added in that spec), superseding the
+     * old spec-001 allowance for storing an unrecognized type as-is (that
+     * leniency existed only for a hypothetical future plugin defining its
+     * own type — spec 005's philosophy retired that idea: a plugin selects
+     * an existing type, it never invents one, so there is no longer a real
+     * case where a "day_types"-less type string should be accepted).
+     */
     @Test
-    public void upsert_withUnrecognizedType_isStoredWithoutModification() {
+    public void upsert_withATypeNotInDayTypes_isRejectedByTheForeignKey() {
         DayEntity entity = new DayEntity();
         entity.id = 30000;
         entity.type = "plugins.travel.worktravel";
 
-        dao.upsert(entity);
-
-        List<DayEntity> all = dao.getAll();
-        assertThat(all).hasSize(1);
-        assertThat(all.get(0).type).isEqualTo("plugins.travel.worktravel");
+        assertThrows(SQLiteConstraintException.class, () -> dao.upsert(entity));
     }
 }

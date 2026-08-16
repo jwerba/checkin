@@ -94,6 +94,47 @@ public class CheckinDatabaseMigrationTest {
         assertThat(typeById).hasSize(4);
     }
 
+    /**
+     * specs/005-configurable-day-types/: MIGRATION_3_4 creates "day_types"
+     * and seeds the two protected rows ("core.office"/"core.holiday",
+     * deletable=0) — since MIGRATION_2_3 already normalized every persisted
+     * `dates.type` value down to exactly those two stableIds, no data
+     * translation is needed here, only the reference table and the rebuild
+     * of "dates" to carry the new foreign key (see data-model.md
+     * "MIGRATION_3_4").
+     */
+    @Test
+    public void migration3To4_seedsProtectedDayTypesAndPreservesExistingDates() {
+        createLegacyV3Database();
+
+        CheckinDatabase db = Room.databaseBuilder(context, CheckinDatabase.class, TEST_DB_NAME)
+                .addMigrations(CheckinDatabase.MIGRATION_1_2, CheckinDatabase.MIGRATION_2_3, CheckinDatabase.MIGRATION_3_4)
+                .build();
+
+        List<DayTypeEntity> dayTypes = db.dayTypeDao().getAll();
+        List<DayEntity> days = db.dayDao().getAll();
+        db.close();
+
+        Map<String, DayTypeEntity> byStableId = new HashMap<>();
+        for (DayTypeEntity entity : dayTypes) {
+            byStableId.put(entity.stableId, entity);
+        }
+        assertThat(byStableId).containsKey("core.office");
+        assertThat(byStableId).containsKey("core.holiday");
+        assertThat(byStableId.get("core.office").deletable).isFalse();
+        assertThat(byStableId.get("core.office").iconRef).isEqualTo("preset:office");
+        assertThat(byStableId.get("core.holiday").deletable).isFalse();
+        assertThat(byStableId.get("core.holiday").iconRef).isEqualTo("preset:holiday");
+
+        Map<Long, String> typeById = new HashMap<>();
+        for (DayEntity entity : days) {
+            typeById.put(entity.id, entity.type);
+        }
+        assertThat(typeById).containsEntry(20653L, "core.office");
+        assertThat(typeById).containsEntry(20654L, "core.holiday");
+        assertThat(typeById).hasSize(2);
+    }
+
     // Atomicity (FR-009): not covered by a dedicated test here. A faithful
     // test would need to force migrate() to throw partway through real
     // execution and assert the pre-migration table survives — attempts at
@@ -127,6 +168,17 @@ public class CheckinDatabaseMigrationTest {
         legacyDb.execSQL("INSERT INTO dates (id, type) VALUES (4, 3)");  // VERIFIED_OFFICE_DAY
         legacyDb.execSQL("INSERT INTO dates (id, type) VALUES (5, -1)"); // REGULAR_DAY (anomalous)
         legacyDb.setVersion(2);
+        legacyDb.close();
+    }
+
+    private void createLegacyV3Database() {
+        context.deleteDatabase(TEST_DB_NAME);
+        File dbFile = context.getDatabasePath(TEST_DB_NAME);
+        SQLiteDatabase legacyDb = SQLiteDatabase.openOrCreateDatabase(dbFile, null);
+        legacyDb.execSQL("CREATE TABLE dates (id INTEGER NOT NULL, type TEXT NOT NULL, PRIMARY KEY(id))");
+        legacyDb.execSQL("INSERT INTO dates (id, type) VALUES (20653, 'core.office')");
+        legacyDb.execSQL("INSERT INTO dates (id, type) VALUES (20654, 'core.holiday')");
+        legacyDb.setVersion(3);
         legacyDb.close();
     }
 }

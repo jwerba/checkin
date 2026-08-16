@@ -154,6 +154,11 @@ public class MainActivity extends AppCompatActivity {
             ((DrawerLayout) findViewById(R.id.drawer_layout)).closeDrawer(GravityCompat.START);
         });
 
+        findViewById(R.id.drawer_row_day_types).setOnClickListener(v -> {
+            startActivity(new Intent(this, DayTypesActivity.class));
+            ((DrawerLayout) findViewById(R.id.drawer_layout)).closeDrawer(GravityCompat.START);
+        });
+
         viewModel.getUiState().observe(this, this::renderUiState);
 
         if (!this.initialized) {

@@ -1,0 +1,20 @@
+<?xml version="1.0" encoding="utf-8"?>
+<!-- specs/005-configurable-day-types/: preset day-type icon "Office" — 1:1
+     translation of the approved mockup symbol #dt-office
+     (https://claude.ai/code/artifact/50e5d9ca-8abb-4c05-8036-0672b967fc79).
+     Single tintable color (android:fillColor/strokeColor #FF000000, like
+     ic_presence_pin.xml) — DayTypeMarkerFactory tints it at runtime. -->
+<vector xmlns:android="http://schemas.android.com/apk/res/android"
+    android:width="24dp"
+    android:height="24dp"
+    android:viewportWidth="24"
+    android:viewportHeight="24">
+    <path
+        android:pathData="M5,4H19V20H5Z"
+        android:fillColor="#00000000"
+        android:strokeColor="#FF000000"
+        android:strokeWidth="2" />
+    <path
+        android:pathData="M8,7.3H10.4V9.7H8Z M13.6,7.3H16V9.7H13.6Z M8,11.8H10.4V14.2H8Z M13.6,11.8H16V14.2H13.6Z M10,16.3H14V20H10Z"
+        android:fillColor="#FF000000" />
+</vector>

@@ -1,0 +1,12 @@
+<?xml version="1.0" encoding="utf-8"?>
+<!-- specs/005-configurable-day-types/: top edge fade for the wheel picker
+     viewport (mockup uses a CSS mask-image gradient; Android has no simple
+     view-mask equivalent, so this overlays a solid-to-transparent gradient
+     of the same background color instead). -->
+<shape xmlns:android="http://schemas.android.com/apk/res/android"
+    android:shape="rectangle">
+    <gradient
+        android:angle="270"
+        android:startColor="@color/day_type_picker_background"
+        android:endColor="#00D8DFF2" />
+</shape>
