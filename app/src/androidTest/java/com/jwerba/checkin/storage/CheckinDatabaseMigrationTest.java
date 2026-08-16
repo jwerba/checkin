@@ -41,14 +41,14 @@ public class CheckinDatabaseMigrationTest {
     }
 
     @Test
-    public void migration1To2To3_survivesTheLegacySchemaWithoutExplicitNotNull() {
+    public void migration1To2To3To4_survivesTheLegacySchemaWithoutExplicitNotNull() {
         createLegacyV1Database();
 
-        // CheckinDatabase now declares version 3, so a build() targets that
+        // CheckinDatabase now declares version 4, so a build() targets that
         // version regardless of which single migration is registered — a
-        // very old (never-updated) install needs the full 1→2→3 chain.
+        // very old (never-updated) install needs the full 1→2→3→4 chain.
         CheckinDatabase db = Room.databaseBuilder(context, CheckinDatabase.class, TEST_DB_NAME)
-                .addMigrations(CheckinDatabase.MIGRATION_1_2, CheckinDatabase.MIGRATION_2_3)
+                .addMigrations(CheckinDatabase.MIGRATION_1_2, CheckinDatabase.MIGRATION_2_3, CheckinDatabase.MIGRATION_3_4)
                 .build();
 
         List<DayEntity> rows = db.dayDao().getAll();
@@ -73,11 +73,11 @@ public class CheckinDatabaseMigrationTest {
      * lightweight pattern already established for MIGRATION_1_2 above.
      */
     @Test
-    public void migration2To3_collapsesLegacyTypesToTheNewNamespacedIds() {
+    public void migration2To3To4_collapsesLegacyTypesToTheNewNamespacedIds() {
         createLegacyV2Database();
 
         CheckinDatabase db = Room.databaseBuilder(context, CheckinDatabase.class, TEST_DB_NAME)
-                .addMigrations(CheckinDatabase.MIGRATION_1_2, CheckinDatabase.MIGRATION_2_3)
+                .addMigrations(CheckinDatabase.MIGRATION_1_2, CheckinDatabase.MIGRATION_2_3, CheckinDatabase.MIGRATION_3_4)
                 .build();
 
         Map<Long, String> typeById = new HashMap<>();
@@ -133,6 +133,39 @@ public class CheckinDatabaseMigrationTest {
         assertThat(typeById).containsEntry(20653L, "core.office");
         assertThat(typeById).containsEntry(20654L, "core.holiday");
         assertThat(typeById).hasSize(2);
+    }
+
+    /**
+     * A brand-new install (no prior "checkInDatabase" file at all, unlike
+     * the migration tests above which start from an existing legacy file)
+     * has Room create every table directly from the current schema — the
+     * whole 1→2→3→4 Migration chain never runs for it. Regression test for
+     * a real bug found on this exact scenario: without
+     * CheckinDatabase.SEED_CORE_DAY_TYPES_ON_CREATE, a fresh install left
+     * "day_types" empty, so every write to "dates" (marking a day) was
+     * rejected by the foreign key — a brand-new user couldn't mark Office or
+     * Holiday at all.
+     */
+    @Test
+    public void freshInstall_seedsProtectedDayTypesViaOnCreateCallback() {
+        context.deleteDatabase(TEST_DB_NAME);
+
+        CheckinDatabase db = Room.databaseBuilder(context, CheckinDatabase.class, TEST_DB_NAME)
+                .addMigrations(CheckinDatabase.MIGRATION_1_2, CheckinDatabase.MIGRATION_2_3, CheckinDatabase.MIGRATION_3_4)
+                .addCallback(CheckinDatabase.SEED_CORE_DAY_TYPES_ON_CREATE)
+                .build();
+
+        List<DayTypeEntity> dayTypes = db.dayTypeDao().getAll();
+        db.close();
+
+        Map<String, DayTypeEntity> byStableId = new HashMap<>();
+        for (DayTypeEntity entity : dayTypes) {
+            byStableId.put(entity.stableId, entity);
+        }
+        assertThat(byStableId).containsKey("core.office");
+        assertThat(byStableId).containsKey("core.holiday");
+        assertThat(byStableId.get("core.office").deletable).isFalse();
+        assertThat(byStableId.get("core.holiday").deletable).isFalse();
     }
 
     // Atomicity (FR-009): not covered by a dedicated test here. A faithful

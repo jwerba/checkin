@@ -74,11 +74,19 @@ public class DayTypeFormActivity extends AppCompatActivity implements IconPicker
         Toolbar toolbar = findViewById(R.id.toolbar_day_type_form);
         setSupportActionBar(toolbar);
         if (getSupportActionBar() != null) {
+            // Setting the title via getSupportActionBar() rather than
+            // toolbar.setTitle() directly — a known AppCompat quirk: once
+            // setSupportActionBar() installs its ToolbarActionBar wrapper,
+            // a title set directly on the Toolbar reference gets silently
+            // overwritten back to the Activity's manifest label (this
+            // screen has none, so it fell back to the app's global name).
+            // This is the only screen with a runtime-dynamic title (add vs.
+            // edit), which is why no other Activity in this app hit this.
             getSupportActionBar().setDisplayHomeAsUpEnabled(true);
+            getSupportActionBar().setTitle(editingStableId == null
+                    ? R.string.title_activity_day_type_form_add
+                    : R.string.title_activity_day_type_form_edit);
         }
-        toolbar.setTitle(editingStableId == null
-                ? R.string.title_activity_day_type_form_add
-                : R.string.title_activity_day_type_form_edit);
 
         nameEditText = findViewById(R.id.edit_text_name);
         nameErrorText = findViewById(R.id.text_view_name_error);

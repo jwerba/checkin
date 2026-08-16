@@ -113,6 +113,30 @@ public abstract class CheckinDatabase extends RoomDatabase {
         }
     };
 
+    /**
+     * Room's Migrations only run when upgrading from an existing older-versioned
+     * database file — a brand-new install (no prior "checkInDatabase" file at
+     * all) has Room create every table directly from the current, compiled
+     * schema, skipping the whole 1→2→3→4 migration chain entirely. Without
+     * this callback, MIGRATION_3_4's seeding of the two protected day_types
+     * rows would never run for a fresh install, leaving "day_types" empty and
+     * every write to "dates" rejected by its foreign key (nothing to mark
+     * Office/Holiday against). onCreate() is Room's dedicated hook for
+     * exactly this "database file didn't exist before" case.
+     */
+    static final RoomDatabase.Callback SEED_CORE_DAY_TYPES_ON_CREATE = new RoomDatabase.Callback() {
+        @Override
+        public void onCreate(@NonNull SupportSQLiteDatabase database) {
+            super.onCreate(database);
+            database.execSQL(
+                    "INSERT INTO day_types (stableId, name, iconRef, deletable) VALUES " +
+                            "('core.office', NULL, 'preset:office', 0)");
+            database.execSQL(
+                    "INSERT INTO day_types (stableId, name, iconRef, deletable) VALUES " +
+                            "('core.holiday', NULL, 'preset:holiday', 0)");
+        }
+    };
+
     public static CheckinDatabase getInstance(Context context) {
         if (instance == null) {
             synchronized (CheckinDatabase.class) {
@@ -122,6 +146,7 @@ public abstract class CheckinDatabase extends RoomDatabase {
                                     CheckinDatabase.class,
                                     DATABASE_NAME)
                             .addMigrations(MIGRATION_1_2, MIGRATION_2_3, MIGRATION_3_4)
+                            .addCallback(SEED_CORE_DAY_TYPES_ON_CREATE)
                             .build();
                 }
             }

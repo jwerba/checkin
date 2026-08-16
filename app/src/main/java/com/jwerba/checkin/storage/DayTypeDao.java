@@ -11,10 +11,23 @@ import java.util.List;
 @Dao
 public interface DayTypeDao {
 
-    @Query("SELECT * FROM day_types")
+    /**
+     * Explicit, stable ordering — not just the table's default rowid order —
+     * because {@link #upsert} uses {@code OnConflictStrategy.REPLACE}, which
+     * makes SQLite delete-then-reinsert the row on every edit (a new
+     * rowid), silently reordering an un-sorted query's results (e.g.
+     * editing Office's icon would otherwise bump it to the end of the
+     * list, after every custom type). Office/Holiday always sort first, in
+     * that fixed order (only two protected stableIds ever exist); custom
+     * types follow alphabetically by name.
+     */
+    String ORDER_BY_CORE_FIRST_THEN_NAME =
+            "ORDER BY CASE stableId WHEN 'core.office' THEN 0 WHEN 'core.holiday' THEN 1 ELSE 2 END, name ASC";
+
+    @Query("SELECT * FROM day_types " + ORDER_BY_CORE_FIRST_THEN_NAME)
     List<DayTypeEntity> getAll();
 
-    @Query("SELECT * FROM day_types")
+    @Query("SELECT * FROM day_types " + ORDER_BY_CORE_FIRST_THEN_NAME)
     LiveData<List<DayTypeEntity>> observeAll();
 
     @Insert(onConflict = OnConflictStrategy.REPLACE)

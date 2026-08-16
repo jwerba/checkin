@@ -109,6 +109,48 @@ public class DayTypeDaoTest {
         assertThat(dayDao.getAll()).isEmpty();
     }
 
+    /**
+     * Regression test: upsert() uses OnConflictStrategy.REPLACE, which makes
+     * SQLite delete-then-reinsert the row on every edit (a new rowid) — a
+     * query without an explicit ORDER BY would silently reorder its results
+     * every time a row is re-saved. Found on a real device: editing Office's
+     * icon bumped it to the end of the list, after every custom type.
+     */
+    @Test
+    public void getAll_ordersCoreTypesFirstThenCustomTypesAlphabetically_evenAfterAnEdit() {
+        DayTypeEntity office = new DayTypeEntity();
+        office.stableId = "core.office";
+        office.iconRef = "preset:office";
+        office.deletable = false;
+        dayTypeDao.upsert(office);
+
+        DayTypeEntity holiday = new DayTypeEntity();
+        holiday.stableId = "core.holiday";
+        holiday.iconRef = "preset:holiday";
+        holiday.deletable = false;
+        dayTypeDao.upsert(holiday);
+
+        DayTypeEntity viaje = new DayTypeEntity();
+        viaje.stableId = "custom.abc123";
+        viaje.name = "Viaje";
+        viaje.iconRef = "preset:plane";
+        viaje.deletable = true;
+        dayTypeDao.upsert(viaje);
+
+        // Re-saving Office (e.g. editing its icon) must not move it in the list.
+        DayTypeEntity officeEdited = new DayTypeEntity();
+        officeEdited.stableId = "core.office";
+        officeEdited.iconRef = "preset:umbrella";
+        officeEdited.deletable = false;
+        dayTypeDao.upsert(officeEdited);
+
+        List<DayTypeEntity> all = dayTypeDao.getAll();
+        assertThat(all).hasSize(3);
+        assertThat(all.get(0).stableId).isEqualTo("core.office");
+        assertThat(all.get(1).stableId).isEqualTo("core.holiday");
+        assertThat(all.get(2).stableId).isEqualTo("custom.abc123");
+    }
+
     @Test
     public void deleteById_doesNotAffectDatesRowsOfOtherTypes() {
         DayTypeEntity officeType = new DayTypeEntity();
