@@ -3,10 +3,15 @@ package com.jwerba.checkin.extensions.plugins;
 import android.content.Context;
 import android.util.Log;
 
+import com.jwerba.checkin.model.Day;
+import com.jwerba.checkin.model.DayTypeId;
+
+import java.time.LocalDate;
 import java.util.ArrayList;
 import java.util.HashMap;
 import java.util.List;
 import java.util.Map;
+import java.util.function.Consumer;
 
 /**
  * Manager central que gestiona todos los plugins
@@ -17,6 +22,17 @@ public class PluginManager {
 
     private final Context context;
     private final Map<String, Plugin> loadedPlugins;
+
+    /**
+     * Último mes/días reportados por {@link #notifyDaysLoaded}, cacheados
+     * para dos propósitos (specs/007-plugin-lifecycle-events/research.md
+     * #7): reproducirle {@code onDaysLoaded} a un plugin que se registra
+     * tarde (FR-005), y servir de mes por defecto para
+     * {@code PluginContext#getStats} (FR-012). Solo se escriben desde
+     * {@link #notifyDaysLoaded}, nunca desde otro lado.
+     */
+    private CalendarMonth lastVisibleMonth;
+    private List<Day> lastDaysLoaded;
 
     private PluginManager(Context context) {
         this.context = context.getApplicationContext();
@@ -57,6 +73,16 @@ public class PluginManager {
 
             loadedPlugins.put(plugin.getId(), plugin);
             Log.i(TAG, "Plugin registered: " + plugin.getId() + " v" + plugin.getVersion());
+
+            // specs/007-plugin-lifecycle-events/ FR-005: un plugin que se
+            // registra después del primer onDaysLoaded no debe perdérselo.
+            if (lastVisibleMonth != null && lastDaysLoaded != null) {
+                try {
+                    plugin.onDaysLoaded(lastVisibleMonth, lastDaysLoaded);
+                } catch (Exception e) {
+                    Log.e(TAG, "Plugin onDaysLoaded catch-up failed: " + plugin.getId(), e);
+                }
+            }
 
         } catch (Exception e) {
             Log.e(TAG, "Error registering plugin: " + plugin.getId(), e);
@@ -102,5 +128,121 @@ public class PluginManager {
     public boolean isPluginEnabled(String pluginId) {
         Plugin plugin = loadedPlugins.get(pluginId);
         return plugin != null && plugin.isEnabled();
+    }
+
+    /**
+     * FR-001. Conjunto de días del mes actualmente visible en el calendario
+     * — se cachea (para FR-005 y para {@code PluginContext#getStats},
+     * research.md #7) antes de despachar.
+     */
+    public void notifyDaysLoaded(CalendarMonth month, List<Day> days) {
+        this.lastVisibleMonth = month;
+        this.lastDaysLoaded = days;
+        dispatch(plugin -> plugin.onDaysLoaded(month, days));
+    }
+
+    /** FR-002. Antes de que cambie el mes visible en el calendario. */
+    public void notifyBeforeCalendarChanged(CalendarMonth outgoing) {
+        dispatch(plugin -> plugin.onBeforeCalendarChanged(outgoing));
+    }
+
+    /** FR-002. En el momento en que cambia el mes visible. */
+    public void notifyCalendarChanged(CalendarMonth incoming) {
+        dispatch(plugin -> plugin.onCalendarChanged(incoming));
+    }
+
+    /** FR-002. Después de que el cambio de mes visible se completó. */
+    public void notifyAfterCalendarChanged(CalendarMonth incoming) {
+        dispatch(plugin -> plugin.onAfterCalendarChanged(incoming));
+    }
+
+    /** FR-003. Antes de que se marque, cambie o borre la marca de un día. */
+    public void notifyBeforeDayChanged(LocalDate date) {
+        dispatch(plugin -> plugin.onBeforeDayChanged(date));
+    }
+
+    /** FR-003. En el momento del cambio; {@code newType == null} si se borró la marca. */
+    public void notifyDayChanged(LocalDate date, DayTypeId newType) {
+        dispatch(plugin -> plugin.onDayChanged(date, newType));
+    }
+
+    /** FR-003. Después de que el cambio de día se completó. */
+    public void notifyAfterDayChanged(LocalDate date, DayTypeId newType) {
+        dispatch(plugin -> plugin.onAfterDayChanged(date, newType));
+    }
+
+    /** FR-004. La app completa pasó a primer plano. */
+    public void notifyAppForegrounded() {
+        dispatch(Plugin::onAppForegrounded);
+    }
+
+    /** FR-004. La app completa pasó a segundo plano. */
+    public void notifyAppBackgrounded() {
+        dispatch(Plugin::onAppBackgrounded);
+    }
+
+    /** FR-013. Antes de que se cree un tipo de día nuevo. */
+    public void notifyBeforeDayTypeCreated() {
+        dispatch(Plugin::onBeforeDayTypeCreated);
+    }
+
+    /** FR-013. En el momento de la creación de un tipo de día nuevo. */
+    public void notifyDayTypeCreated(DayTypeInfo type) {
+        dispatch(plugin -> plugin.onDayTypeCreated(type));
+    }
+
+    /** FR-013. Después de que la creación se completó. */
+    public void notifyAfterDayTypeCreated(DayTypeInfo type) {
+        dispatch(plugin -> plugin.onAfterDayTypeCreated(type));
+    }
+
+    /** FR-014. Aviso único (sin Before/After) al editar un tipo existente. */
+    public void notifyDayTypeModified(DayTypeInfo type) {
+        dispatch(plugin -> plugin.onDayTypeModified(type));
+    }
+
+    /** FR-015. Antes de que se elimine un tipo de día custom. */
+    public void notifyBeforeDayTypeDeleted(String stableId) {
+        dispatch(plugin -> plugin.onBeforeDayTypeDeleted(stableId));
+    }
+
+    /** FR-015. En el momento de la eliminación. */
+    public void notifyDayTypeDeleted(String stableId) {
+        dispatch(plugin -> plugin.onDayTypeDeleted(stableId));
+    }
+
+    /**
+     * FR-015. Después de que la eliminación —incluyendo el borrado en
+     * cascada de los días marcados con ese tipo— se completó. FR-016: el
+     * borrado en cascada NO dispara {@link #notifyDayChanged} por cada día
+     * afectado — ver research.md #6 (el cascade ocurre dentro de SQLite,
+     * nunca pasa por DataManager.clear()).
+     */
+    public void notifyAfterDayTypeDeleted(String stableId) {
+        dispatch(plugin -> plugin.onAfterDayTypeDeleted(stableId));
+    }
+
+    /**
+     * Invoca {@code action} sobre cada plugin registrado, aislando
+     * cualquier excepción individual (FR-006): un plugin que falla no
+     * afecta a la app ni a la entrega del mismo aviso a los demás
+     * plugins — specs/007-plugin-lifecycle-events/research.md #2.
+     */
+    private void dispatch(Consumer<Plugin> action) {
+        for (Plugin plugin : loadedPlugins.values()) {
+            try {
+                action.accept(plugin);
+            } catch (Exception e) {
+                Log.e(TAG, "Plugin lifecycle callback failed: " + plugin.getId(), e);
+            }
+        }
+    }
+
+    CalendarMonth getLastVisibleMonth() {
+        return lastVisibleMonth;
+    }
+
+    List<Day> getLastDaysLoaded() {
+        return lastDaysLoaded;
     }
 }

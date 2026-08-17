@@ -9,6 +9,8 @@ import androidx.lifecycle.MutableLiveData;
 import androidx.lifecycle.ViewModel;
 
 import com.jwerba.checkin.activities.DayTypeMarkerFactory;
+import com.jwerba.checkin.extensions.plugins.CalendarMonth;
+import com.jwerba.checkin.extensions.plugins.PluginManager;
 import com.jwerba.checkin.model.Day;
 import com.jwerba.checkin.settings.ConfigurationSettings;
 import com.jwerba.checkin.storage.DataManager;
@@ -16,6 +18,7 @@ import com.jwerba.checkin.storage.DayTypeDao;
 import com.jwerba.checkin.storage.DayTypeEntity;
 
 import java.time.LocalDate;
+import java.util.ArrayList;
 import java.util.HashMap;
 import java.util.List;
 import java.util.Map;
@@ -30,14 +33,17 @@ public class MainViewModel extends ViewModel {
 
     private final DataManager dataManager;
     private final Context context;
+    private final PluginManager pluginManager;
     private final DayTypeMarkerFactory markerFactory = new DayTypeMarkerFactory();
     private final MutableLiveData<int[]> currentPage = new MutableLiveData<>();
     private final MediatorLiveData<CalendarUiState> uiState = new MediatorLiveData<>();
 
     @Inject
-    public MainViewModel(DataManager dataManager, DayTypeDao dayTypeDao, @ApplicationContext Context context) {
+    public MainViewModel(DataManager dataManager, DayTypeDao dayTypeDao, PluginManager pluginManager,
+                          @ApplicationContext Context context) {
         this.dataManager = dataManager;
         this.context = context;
+        this.pluginManager = pluginManager;
         LiveData<List<Day>> allDays = dataManager.getAllLiveData();
         LiveData<List<DayTypeEntity>> allDayTypes = dayTypeDao.observeAll();
         uiState.addSource(currentPage, page -> recompute(page, allDays.getValue(), allDayTypes.getValue()));
@@ -66,6 +72,16 @@ public class MainViewModel extends ViewModel {
         }
 
         uiState.setValue(CalendarUiState.compute(page[0], page[1], allDays, quotaRatio, markerDrawables));
+
+        // specs/007-plugin-lifecycle-events/ FR-001: días del mes visible,
+        // tanto la primera vez como en cada recompute posterior.
+        List<Day> daysForMonth = new ArrayList<>();
+        for (Day day : allDays) {
+            if (day.getDate().getYear() == page[0] && day.getDate().getMonthValue() == page[1]) {
+                daysForMonth.add(day);
+            }
+        }
+        pluginManager.notifyDaysLoaded(new CalendarMonth(page[0], page[1]), daysForMonth);
     }
 
     public LiveData<CalendarUiState> getUiState() {
@@ -73,7 +89,24 @@ public class MainViewModel extends ViewModel {
     }
 
     public void onCalendarPageChanged(int year, int month) {
+        // specs/007-plugin-lifecycle-events/ FR-002: Before/During/After
+        // alrededor de un cambio REAL de mes visible. currentPage.getValue()
+        // es el mes saliente — null la primera vez (al arrancar la app, no
+        // hay "mes anterior" real; el mes inicial solo se anuncia vía
+        // DaysLoaded, FR-001) y también reentra con el MISMO mes en cada
+        // MainActivity.onResume() (ver comentario ahí) — eso no es una
+        // navegación real, así que tampoco dispara el trío.
+        int[] outgoing = currentPage.getValue();
+        CalendarMonth incoming = new CalendarMonth(year, month);
+        boolean isRealChange = outgoing != null && !incoming.equals(new CalendarMonth(outgoing[0], outgoing[1]));
+        if (isRealChange) {
+            pluginManager.notifyBeforeCalendarChanged(new CalendarMonth(outgoing[0], outgoing[1]));
+        }
         currentPage.setValue(new int[]{year, month});
+        if (isRealChange) {
+            pluginManager.notifyCalendarChanged(incoming);
+            pluginManager.notifyAfterCalendarChanged(incoming);
+        }
     }
 
     /**

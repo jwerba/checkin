@@ -18,6 +18,8 @@ import androidx.recyclerview.widget.GridLayoutManager;
 import androidx.recyclerview.widget.RecyclerView;
 
 import com.jwerba.checkin.R;
+import com.jwerba.checkin.extensions.plugins.DayTypeInfo;
+import com.jwerba.checkin.extensions.plugins.PluginManager;
 import com.jwerba.checkin.model.DayTypeId;
 import com.jwerba.checkin.storage.CheckinDatabase;
 import com.jwerba.checkin.storage.DayTypeDao;
@@ -196,7 +198,21 @@ public class DayTypeFormActivity extends AppCompatActivity implements IconPicker
         entity.name = nameEditable ? name : editingEntity.name;
         entity.iconRef = iconRef;
 
+        // specs/007-plugin-lifecycle-events/ US8/US9: alta con trío
+        // Before/During/After, edición con un único aviso (FR-013/FR-014).
+        PluginManager pluginManager = PluginManager.getInstance(this);
+        if (isNewType) {
+            pluginManager.notifyBeforeDayTypeCreated();
+        }
         RoomIo.runVoid(() -> dayTypeDao.upsert(entity));
+        DayTypeInfo info = new DayTypeInfo(
+                entity.stableId, DayTypeNames.resolve(this, entity), entity.iconRef, entity.deletable);
+        if (isNewType) {
+            pluginManager.notifyDayTypeCreated(info);
+            pluginManager.notifyAfterDayTypeCreated(info);
+        } else {
+            pluginManager.notifyDayTypeModified(info);
+        }
         finish();
     }
 

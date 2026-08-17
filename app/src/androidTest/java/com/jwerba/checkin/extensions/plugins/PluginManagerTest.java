@@ -7,9 +7,12 @@ import android.content.Context;
 import androidx.test.core.app.ApplicationProvider;
 import androidx.test.ext.junit.runners.AndroidJUnit4;
 
+import com.jwerba.checkin.model.Day;
+
 import org.junit.Test;
 import org.junit.runner.RunWith;
 
+import java.util.ArrayList;
 import java.util.Arrays;
 import java.util.List;
 
@@ -121,5 +124,42 @@ public class PluginManagerTest {
 
         manager.unregisterPlugin("plugin-with-perms");
         manager.unregisterPlugin("plugin-no-perms");
+    }
+
+    /**
+     * specs/007-plugin-lifecycle-events/ FR-006, T009 (reubicado desde un
+     * plan original de test JVM puro — dispatch() es privado y solo
+     * invocable a través de un notifyXxx real; PluginManager necesita
+     * Context, igual que el resto de esta clase).
+     */
+    @Test
+    public void notifyDaysLoaded_isolatesAFailingPluginFromTheRest() {
+        PluginManager manager = newManager();
+        List<String> received = new ArrayList<>();
+        FakePlugin healthy = new FakePlugin("dispatch-healthy", "Healthy", "1.0.0") {
+            @Override
+            public void onDaysLoaded(CalendarMonth month, List<Day> days) {
+                received.add(getId());
+            }
+        };
+        FakePlugin broken = new FakePlugin("dispatch-broken", "Broken", "1.0.0") {
+            @Override
+            public void onDaysLoaded(CalendarMonth month, List<Day> days) {
+                throw new RuntimeException("boom");
+            }
+        };
+        manager.registerPlugin(healthy);
+        manager.registerPlugin(broken);
+        // FR-005: registerPlugin() puede haber disparado un onDaysLoaded de
+        // catch-up si otro test ya cacheó un mes visible — a este test solo
+        // le interesa lo que dispara la llamada explícita de abajo.
+        received.clear();
+
+        manager.notifyDaysLoaded(new CalendarMonth(2099, 1), new ArrayList<>());
+
+        assertThat(received).containsExactly("dispatch-healthy");
+
+        manager.unregisterPlugin("dispatch-healthy");
+        manager.unregisterPlugin("dispatch-broken");
     }
 }

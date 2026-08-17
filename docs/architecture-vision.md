@@ -205,18 +205,26 @@ Orden por dependencia; cada ítem es una spec independiente salvo el 0 y el 1
    que quiera marcar el calendario simplemente lista los `DayType` existentes (vía el
    DAO que el paso 7 dejó listo) y el usuario elige cuál usar desde la configuración
    del propio plugin (paso 10).
-9. **Spec: acceso de plugins a eventos de ciclo de vida** de la app (init, suspensión,
-   datos cargados, etc.). Se invierte respecto al orden originalmente listado aquí
-   (este paso iba después de los puntos de extensión de UI) porque no tiene una
-   dependencia real hacia adelante: es verificable en aislado sobre el scaffold
-   `MyPlugin` ya existente, sin necesitar ninguna UI nueva. En cambio, los puntos de
-   extensión de UI del paso siguiente sí dependen de esto — una sección de
-   configuración que un plugin dibuja no puede persistir ni cargar nada real (p. ej.
-   qué `DayType` eligió, la filosofía que cerró el paso 7) sin saber cuándo está lista
-   la base de datos o cuándo inicializarse. Resolver esto primero evita construir una
-   UI cosmética en el paso 10 que haya que reconciliar después con un mecanismo de
-   lifecycle inventado ad-hoc — exactamente el tipo de trabajo tirado que el Principio
-   V (No Speculative Complexity) de la constitución pide evitar.
+9. **Spec: acceso de plugins a eventos de ciclo de vida** (`specs/007-plugin-lifecycle-events/`,
+   completa) — un plugin ya registrado se entera de eventos reales de negocio, no solo
+   de su propio registro (spec 006): días del mes visible cargados/actualizados, cambio
+   de mes visible, alta/edición/borrado de un día, alta/edición/borrado de un tipo de
+   día, y segundo/primer plano de la app completa (`ProcessLifecycleOwner`) — algunos
+   con variante previa/durante/después (decidido evento por evento en `/speckit-clarify`,
+   siempre informativa, sin poder de veto), más 3 consultas bajo demanda (tipos de día,
+   cuota configurada, estadísticas del mes). El borrado en cascada de un tipo de día con
+   muchos días marcados se comunica una sola vez (vía el evento de tipo eliminado), sin
+   inundar de avisos de día individual. Se invirtió respecto al orden originalmente
+   listado aquí (este paso iba después de los puntos de extensión de UI) porque no tenía
+   una dependencia real hacia adelante: fue verificable en aislado sobre un plugin de
+   prueba, sin necesitar ninguna UI nueva. En cambio, los puntos de extensión de UI del
+   paso siguiente sí dependen de esto — una sección de configuración que un plugin dibuja
+   no puede persistir ni cargar nada real (p. ej. qué `DayType` eligió, la filosofía que
+   cerró el paso 7) sin saber cuándo está lista la base de datos o cuándo inicializarse.
+   Resolver esto primero evitó construir una UI cosmética en el paso 10 que hubiera que
+   reconciliar después con un mecanismo de lifecycle inventado ad-hoc — exactamente el
+   tipo de trabajo tirado que el Principio V (No Speculative Complexity) de la
+   constitución pide evitar.
 10. **Spec: puntos de extensión de UI para plugins** (secciones de calendario, secciones
     de configuración) — le da contenido real a la sección "Plugins" que el paso 4 dejó
     como placeholder, ahora apoyada en los hooks de lifecycle del paso 9.

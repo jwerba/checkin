@@ -94,8 +94,13 @@ public class CalendarUiState {
      * 0.0-1.0 fraction — this class stays Context-free so it keeps running as
      * a fast host-JVM test; the caller (MainViewModel) is responsible for
      * reading the configured percentage.
+     *
+     * Public (not private) so specs/007-plugin-lifecycle-events/'s
+     * plugin-facing "Stats" query (a different package, extensions.plugins)
+     * can reuse this exact calculation instead of reimplementing it (SC-006,
+     * research.md #8) — single source of truth for the quota math.
      */
-    private static int getExpectedPresenceDays(int year, int month, double quotaRatio) {
+    public static int getExpectedPresenceDays(int year, int month, double quotaRatio) {
         int workingDays = 0;
         LocalDate indexDate = LocalDate.of(year, month, 1);
         while (indexDate.getMonthValue() == month) {

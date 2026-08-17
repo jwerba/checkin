@@ -10,6 +10,7 @@ import androidx.recyclerview.widget.LinearLayoutManager;
 import androidx.recyclerview.widget.RecyclerView;
 
 import com.jwerba.checkin.R;
+import com.jwerba.checkin.extensions.plugins.PluginManager;
 import com.jwerba.checkin.storage.CheckinDatabase;
 import com.jwerba.checkin.storage.DayTypeDao;
 import com.jwerba.checkin.storage.DayTypeEntity;
@@ -65,11 +66,19 @@ public class DayTypesActivity extends AppCompatActivity implements DayTypesAdapt
         new AlertDialog.Builder(this)
                 .setTitle(R.string.day_type_delete_confirm_title)
                 .setMessage(getString(R.string.day_type_delete_confirm_message, name))
-                .setPositiveButton(R.string.day_type_delete_confirm_action, (dialog, which) ->
-                        // Cascade delete of the matching `dates` rows is handled by the
-                        // ON DELETE CASCADE foreign key on DayEntity.type (see T006) —
-                        // not by application code here.
-                        RoomIo.runVoid(() -> dayTypeDao.deleteById(entity.stableId)))
+                .setPositiveButton(R.string.day_type_delete_confirm_action, (dialog, which) -> {
+                    // specs/007-plugin-lifecycle-events/ US10/FR-015/FR-016:
+                    // el trío se dispara una sola vez por el tipo eliminado —
+                    // el borrado en cascada de los `dates` rows (FK ON DELETE
+                    // CASCADE en DayEntity.type, ver T006 de spec 005) nunca
+                    // pasa por DataManager.clear(), así que no genera ningún
+                    // aviso adicional de DayChanged por cada día afectado.
+                    PluginManager pluginManager = PluginManager.getInstance(this);
+                    pluginManager.notifyBeforeDayTypeDeleted(entity.stableId);
+                    RoomIo.runVoid(() -> dayTypeDao.deleteById(entity.stableId));
+                    pluginManager.notifyDayTypeDeleted(entity.stableId);
+                    pluginManager.notifyAfterDayTypeDeleted(entity.stableId);
+                })
                 .setNegativeButton(R.string.day_type_delete_cancel_action, null)
                 .show();
     }

@@ -5,6 +5,7 @@ import android.content.Context;
 import androidx.lifecycle.LiveData;
 import androidx.lifecycle.Transformations;
 
+import com.jwerba.checkin.extensions.plugins.PluginManager;
 import com.jwerba.checkin.model.Day;
 import com.jwerba.checkin.model.DayTypeId;
 
@@ -35,6 +36,7 @@ public class DataManager {
 
     private final ExecutorService executor = Executors.newSingleThreadExecutor();
     private final DayDao dayDao;
+    private final Context context;
 
     public static synchronized DataManager getInstance(Context context) {
         if (ourInstance == null) {
@@ -44,6 +46,7 @@ public class DataManager {
     }
 
     private DataManager(Context context) {
+        this.context = context;
         this.dayDao = CheckinDatabase.getInstance(context).dayDao();
     }
 
@@ -93,6 +96,8 @@ public class DataManager {
     }
 
     public void add(Day day) {
+        PluginManager pluginManager = PluginManager.getInstance(context);
+        pluginManager.notifyBeforeDayChanged(day.getDate());
         runOnExecutor(() -> {
             writeToDb(day);
             return null;
@@ -100,10 +105,14 @@ public class DataManager {
         synchronized (lock) {
             isDirty = true;
         }
+        pluginManager.notifyDayChanged(day.getDate(), day.getTypeId());
+        pluginManager.notifyAfterDayChanged(day.getDate(), day.getTypeId());
     }
 
     /** Removes any persisted marking for {@code date}; a no-op if there was none. */
     public void clear(LocalDate date) {
+        PluginManager pluginManager = PluginManager.getInstance(context);
+        pluginManager.notifyBeforeDayChanged(date);
         runOnExecutor(() -> {
             dayDao.deleteById(date.toEpochDay());
             return null;
@@ -111,6 +120,10 @@ public class DataManager {
         synchronized (lock) {
             isDirty = true;
         }
+        // specs/007-plugin-lifecycle-events/ FR-003: newType == null significa
+        // que la marca se borró.
+        pluginManager.notifyDayChanged(date, null);
+        pluginManager.notifyAfterDayChanged(date, null);
     }
 
     private List<Day> loadAllFromDb() {
