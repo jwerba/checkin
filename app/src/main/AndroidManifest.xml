@@ -55,6 +55,25 @@
             android:exported="false"
             android:theme="@style/AppTheme.NoActionBar"
             android:parentActivityName=".activities.DayTypesActivity" />
+        <!-- specs/008-plugin-ui-extensions/ User Story 1: MyPlugin's own
+             config Activity — any internal plugin declaring an
+             ActivityDeclaration needs its Activity declared here too, same
+             as any other Activity in the app. -->
+        <activity
+            android:name=".plugins.MyPluginConfigActivity"
+            android:exported="false"
+            android:label="@string/title_activity_my_plugin_config"
+            android:theme="@style/AppTheme.NoActionBar"
+            android:parentActivityName=".activities.MainActivity" />
+        <!-- specs/008-plugin-ui-extensions/ User Story 4: pantalla genérica
+             de configuración para plugins (internos sin Activity propia, o
+             externos — nunca pueden traer la suya, ver
+             contracts/plugin-ui-contract.md). -->
+        <activity
+            android:name=".activities.PluginConfigActivity"
+            android:exported="false"
+            android:theme="@style/AppTheme.NoActionBar"
+            android:parentActivityName=".activities.MainActivity" />
 
         <receiver android:name=".geolocation.GeofenceBroadcastReceiver" android:enabled="true"
             android:exported="false">

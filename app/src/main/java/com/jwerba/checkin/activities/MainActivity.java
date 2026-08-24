@@ -6,10 +6,16 @@ import android.content.BroadcastReceiver;
 import android.content.Context;
 import android.content.Intent;
 import android.content.pm.PackageManager;
+import android.graphics.Typeface;
 import android.graphics.drawable.Drawable;
+import android.graphics.drawable.LayerDrawable;
 import android.os.Bundle;
 import android.util.Log;
+import android.util.TypedValue;
+import android.view.Gravity;
 import android.view.View;
+import android.widget.FrameLayout;
+import android.widget.ImageView;
 import android.widget.LinearLayout;
 import android.widget.TextView;
 
@@ -36,6 +42,7 @@ import com.jwerba.checkin.helpers.CustomNotificationBuilder;
 import com.jwerba.checkin.extensions.plugins.ExternalPluginLoader;
 import com.jwerba.checkin.extensions.plugins.Plugin;
 import com.jwerba.checkin.extensions.plugins.PluginManager;
+import com.jwerba.checkin.extensions.plugins.PluginManifest;
 import com.jwerba.checkin.plugins.MyPlugin;
 import com.jwerba.checkin.model.DayTypeId;
 import com.jwerba.checkin.R;
@@ -43,6 +50,7 @@ import com.jwerba.checkin.strategies.DetectionListener;
 import com.jwerba.checkin.strategies.DetectionStrategy;
 
 import java.time.LocalDate;
+import java.util.ArrayList;
 import java.util.Calendar;
 import java.util.Collections;
 import java.util.List;
@@ -167,8 +175,20 @@ public class MainActivity extends AppCompatActivity {
         });
 
         renderPluginsSection();
+        renderPluginHomeCards();
 
         viewModel.getUiState().observe(this, this::renderUiState);
+
+        // specs/008-plugin-ui-extensions/ research.md #11: observado
+        // directo acá, NO a través de MainViewModel — un plugin puede
+        // disparar esto sin que cambie ningún dato de Day/DayType, así que
+        // no debe pasar por recompute()/cuota. Ignora el primer valor (o
+        // cualquiera anterior a que haya un latestUiState real).
+        pluginManager.getCalendarInvalidationSignal().observe(this, tick -> {
+            if (latestUiState != null) {
+                renderCalendarEvents(latestUiState);
+            }
+        });
 
         if (!this.initialized) {
             this.calendarView = (CalendarView) findViewById(R.id.calendar);
@@ -243,14 +263,59 @@ public class MainActivity extends AppCompatActivity {
     private void renderUiState(CalendarUiState state) {
         this.latestUiState = state;
 
-        CalendarView calendarView = findViewById(R.id.calendar);
-        calendarView.setEvents(state.events);
+        renderCalendarEvents(state);
 
         TextView textView = (TextView) findViewById(R.id.text_view_requiredDays);
         textView.setText(String.valueOf(state.requiredDays));
 
         textView = (TextView) findViewById(R.id.text_view_daysToComplete);
         textView.setText(String.valueOf(state.missingDays));
+    }
+
+    /**
+     * specs/008-plugin-ui-extensions/ User Story 2/5 (research.md #5/#11):
+     * superpone el badge de cada plugin (si tiene uno) sobre el marcador de
+     * tipo de día ya calculado por {@code CalendarUiState.compute()} —
+     * deliberadamente NO vive en MainViewModel/CalendarUiState, para que un
+     * trigger de plugin (invalidateCalendarBadges()) pueda volver a llamar
+     * esto sin recomputar cuota. Solo cubre días que YA tienen un marcador
+     * de tipo (limitación conocida y documentada: un plugin no puede hoy
+     * agregar un badge a un día completamente sin marcar, ver quickstart.md).
+     */
+    private void renderCalendarEvents(CalendarUiState state) {
+        CalendarView calendarView = findViewById(R.id.calendar);
+        List<EventDay> finalEvents = new ArrayList<>();
+
+        for (EventDay eventDay : state.events) {
+            Calendar cal = eventDay.getCalendar();
+            String key = CalendarUiState.dateKey(cal);
+            Drawable baseMarker = state.markersByDateKey.get(key);
+            LocalDate date = LocalDate.of(cal.get(Calendar.YEAR), cal.get(Calendar.MONTH) + 1, cal.get(Calendar.DAY_OF_MONTH));
+
+            List<Drawable> badges = pluginManager.collect(plugin -> plugin.getCalendarBadge(date));
+
+            if (baseMarker != null && !badges.isEmpty()) {
+                Drawable[] layers = new Drawable[1 + badges.size()];
+                layers[0] = baseMarker;
+                for (int i = 0; i < badges.size(); i++) {
+                    layers[i + 1] = badges.get(i);
+                }
+                LayerDrawable composed = new LayerDrawable(layers);
+                // Sin insets, LayerDrawable estira cada capa a ocupar todo
+                // el área del marcador — un badge "chico" necesita quedar
+                // relegado a una esquina (abajo a la derecha), no tapar el
+                // marcador de tipo entero.
+                int insetStart = dpToPx(18);
+                for (int i = 1; i < layers.length; i++) {
+                    composed.setLayerInset(i, insetStart, insetStart, 0, 0);
+                }
+                finalEvents.add(new EventDay(cal, composed));
+            } else {
+                finalEvents.add(eventDay);
+            }
+        }
+
+        calendarView.setEvents(finalEvents);
     }
 
     /**
@@ -291,15 +356,133 @@ public class MainActivity extends AppCompatActivity {
 
         emptyView.setVisibility(View.GONE);
         listContainer.setVisibility(View.VISIBLE);
+        for (Plugin plugin : plugins) {
+            listContainer.addView(buildPluginRow(plugin));
+        }
+    }
+
+    /**
+     * specs/008-plugin-ui-extensions/ User Story 1/4 (FR-001/FR-002/FR-006/
+     * FR-007): si el plugin declaró una Activity de configuración propia
+     * (solo posible para un plugin interno — ver contracts/plugin-ui-contract.md),
+     * fila clickeable que la abre; si no, pero declaró un esquema de
+     * configuración genérico, fila clickeable que abre
+     * {@code PluginConfigActivity}; si no declaró ninguna de las dos, texto
+     * plano sin acción — sin regresión respecto a spec 006 (FR-003). Mismo
+     * patrón visual (icon-wrap + título + chevron) que "General"/"Tipos de
+     * día" en los dos casos clickeables (research.md #1).
+     */
+    private View buildPluginRow(Plugin plugin) {
+        List<PluginManifest.ActivityDeclaration> activities = plugin.getManifest().getActivities();
+        if (activities != null && !activities.isEmpty()) {
+            PluginManifest.ActivityDeclaration activityDeclaration = activities.get(0);
+            return buildClickablePluginRow(activityDeclaration.getTitle(), activityDeclaration.getIconRes(), () -> {
+                try {
+                    Class<?> activityClass = Class.forName(activityDeclaration.getClassName());
+                    startActivity(new Intent(this, activityClass));
+                } catch (ClassNotFoundException e) {
+                    Log.e(TAG, "Plugin config Activity not found: " + activityDeclaration.getClassName(), e);
+                }
+            });
+        }
+        if (plugin.getManifest().getConfigSchema() != null) {
+            return buildClickablePluginRow(plugin.getName(), R.drawable.ic_tune, () -> {
+                Intent intent = new Intent(this, PluginConfigActivity.class);
+                intent.putExtra(PluginConfigActivity.EXTRA_PLUGIN_ID, plugin.getId());
+                startActivity(intent);
+            });
+        }
+        return buildPlainPluginRow(plugin);
+    }
+
+    private View buildPlainPluginRow(Plugin plugin) {
         int paddingHorizontal = getResources().getDimensionPixelSize(R.dimen.drawer_plugin_row_padding_horizontal);
         int paddingVertical = getResources().getDimensionPixelSize(R.dimen.drawer_plugin_row_padding_vertical);
-        for (Plugin plugin : plugins) {
-            TextView row = new TextView(this);
-            row.setText(plugin.getName());
-            row.setTextColor(ContextCompat.getColor(this, R.color.on_surface));
-            row.setTextSize(13);
-            row.setPadding(paddingHorizontal, paddingVertical, paddingHorizontal, paddingVertical);
-            listContainer.addView(row);
+        TextView row = new TextView(this);
+        row.setText(plugin.getName());
+        row.setTextColor(ContextCompat.getColor(this, R.color.on_surface));
+        row.setTextSize(13);
+        row.setPadding(paddingHorizontal, paddingVertical, paddingHorizontal, paddingVertical);
+        return row;
+    }
+
+    private View buildClickablePluginRow(String title, int iconRes, Runnable onClick) {
+        LinearLayout row = new LinearLayout(this);
+        row.setOrientation(LinearLayout.HORIZONTAL);
+        row.setGravity(Gravity.CENTER_VERTICAL);
+        int paddingH = dpToPx(20);
+        int paddingV = dpToPx(14);
+        row.setPadding(paddingH, paddingV, paddingH, paddingV);
+        row.setClickable(true);
+        row.setFocusable(true);
+        TypedValue outValue = new TypedValue();
+        getTheme().resolveAttribute(android.R.attr.selectableItemBackground, outValue, true);
+        row.setBackgroundResource(outValue.resourceId);
+
+        FrameLayout iconWrap = new FrameLayout(this);
+        int iconWrapSize = dpToPx(36);
+        iconWrap.setLayoutParams(new LinearLayout.LayoutParams(iconWrapSize, iconWrapSize));
+        iconWrap.setBackgroundResource(R.drawable.bg_icon_wrap);
+
+        ImageView icon = new ImageView(this);
+        int iconSize = dpToPx(20);
+        FrameLayout.LayoutParams iconParams = new FrameLayout.LayoutParams(iconSize, iconSize);
+        iconParams.gravity = Gravity.CENTER;
+        icon.setLayoutParams(iconParams);
+        icon.setImageResource(iconRes);
+        icon.setColorFilter(ContextCompat.getColor(this, R.color.on_surface_variant));
+        iconWrap.addView(icon);
+        row.addView(iconWrap);
+
+        LinearLayout titleColumn = new LinearLayout(this);
+        titleColumn.setOrientation(LinearLayout.VERTICAL);
+        LinearLayout.LayoutParams titleColumnParams =
+                new LinearLayout.LayoutParams(0, LinearLayout.LayoutParams.WRAP_CONTENT, 1f);
+        titleColumnParams.setMarginStart(dpToPx(14));
+        titleColumn.setLayoutParams(titleColumnParams);
+
+        TextView titleView = new TextView(this);
+        titleView.setText(title);
+        titleView.setTextSize(14);
+        titleView.setTypeface(titleView.getTypeface(), Typeface.BOLD);
+        titleView.setTextColor(ContextCompat.getColor(this, R.color.on_surface));
+        titleColumn.addView(titleView);
+        row.addView(titleColumn);
+
+        ImageView chevron = new ImageView(this);
+        int chevronSize = dpToPx(16);
+        chevron.setLayoutParams(new LinearLayout.LayoutParams(chevronSize, chevronSize));
+        chevron.setImageResource(R.drawable.ic_chevron_right);
+        chevron.setColorFilter(ContextCompat.getColor(this, R.color.on_surface_variant));
+        row.addView(chevron);
+
+        row.setOnClickListener(v -> {
+            onClick.run();
+            ((DrawerLayout) findViewById(R.id.drawer_layout)).closeDrawer(GravityCompat.START);
+        });
+
+        return row;
+    }
+
+    private int dpToPx(int dp) {
+        return Math.round(dp * getResources().getDisplayMetrics().density);
+    }
+
+    /**
+     * specs/008-plugin-ui-extensions/ User Story 3/5 (research.md #10): una
+     * tarjeta por plugin que tenga una, apiladas en el orden de registro
+     * (garantizado por el `LinkedHashMap` de `PluginManager`). Se renderiza
+     * una sola vez al cargar los plugins — un plugin que necesite
+     * refrescar el contenido de su propia tarjeta lo hace dentro de su
+     * propio `View` (ya tiene los avisos de ciclo de vida de spec 007 para
+     * saber cuándo).
+     */
+    private void renderPluginHomeCards() {
+        LinearLayout container = findViewById(R.id.layout_plugin_home_cards);
+        container.removeAllViews();
+        List<View> cards = pluginManager.collect(plugin -> plugin.getHomeCardView(this));
+        for (View card : cards) {
+            container.addView(card);
         }
     }
 

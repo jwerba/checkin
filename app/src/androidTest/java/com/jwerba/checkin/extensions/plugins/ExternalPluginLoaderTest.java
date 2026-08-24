@@ -4,6 +4,8 @@ import static com.google.common.truth.Truth.assertThat;
 
 import android.content.Context;
 import android.content.res.AssetManager;
+import android.graphics.drawable.Drawable;
+import android.view.View;
 
 import androidx.test.core.app.ApplicationProvider;
 import androidx.test.ext.junit.runners.AndroidJUnit4;
@@ -19,6 +21,7 @@ import java.io.FileOutputStream;
 import java.io.IOException;
 import java.io.InputStream;
 import java.io.OutputStream;
+import java.time.LocalDate;
 
 /**
  * DexClassLoader real cargando el fixture `.apk` (T007) desde una carpeta ya
@@ -78,6 +81,31 @@ public class ExternalPluginLoaderTest {
         loader.loadAll();
 
         assertThat(pluginManager.isPluginLoaded(FIXTURE_PLUGIN_ID)).isTrue();
+    }
+
+    /**
+     * T035, specs/008-plugin-ui-extensions/ User Story 5: el mismo mecanismo
+     * de badge/tarjeta/config que un plugin interno (MyPlugin, US2/US3/US4)
+     * funciona igual para uno cargado por reflection vía DexClassLoader —
+     * research.md #4, sin ningún código extra en el core para esto.
+     */
+    @Test
+    public void loadAll_externalPlugin_supportsCalendarBadgeHomeCardAndConfigSchema() throws IOException {
+        copyAsset("test-plugin.apk", new File(pluginsDir, "mi-plugin.apk"));
+
+        loader.loadAll();
+        Plugin plugin = pluginManager.getPlugin(FIXTURE_PLUGIN_ID);
+
+        assertThat(plugin.getManifest().getConfigSchema()).isNotNull();
+        assertThat(plugin.getManifest().getConfigSchema().getFields()).hasSize(3);
+
+        Drawable todayBadge = plugin.getCalendarBadge(LocalDate.now());
+        Drawable otherDayBadge = plugin.getCalendarBadge(LocalDate.now().plusDays(30));
+        assertThat(todayBadge).isNotNull();
+        assertThat(otherDayBadge).isNull();
+
+        View card = plugin.getHomeCardView(context);
+        assertThat(card).isNotNull();
     }
 
     private void copyAsset(String assetName, File dest) throws IOException {

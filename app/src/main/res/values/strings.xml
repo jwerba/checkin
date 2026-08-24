@@ -69,6 +69,10 @@
     <string name="nav_item_day_types">Day types</string>
     <string name="nav_item_day_types_subtitle">Custom calendar markers</string>
 
+    <!-- specs/008-plugin-ui-extensions/: MyPlugin's example config screen -->
+    <string name="title_activity_my_plugin_config">Mi Plugin settings</string>
+    <string name="my_plugin_config_note_label">Note</string>
+
     <!-- "Tipos de día" list screen -->
     <string name="title_activity_day_types">Day types</string>
     <string name="day_type_add">Add day type</string>

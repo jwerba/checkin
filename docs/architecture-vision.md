@@ -225,9 +225,24 @@ Orden por dependencia; cada ítem es una spec independiente salvo el 0 y el 1
    reconciliar después con un mecanismo de lifecycle inventado ad-hoc — exactamente el
    tipo de trabajo tirado que el Principio V (No Speculative Complexity) de la
    constitución pide evitar.
-10. **Spec: puntos de extensión de UI para plugins** (secciones de calendario, secciones
-    de configuración) — le da contenido real a la sección "Plugins" que el paso 4 dejó
-    como placeholder, ahora apoyada en los hooks de lifecycle del paso 9.
+10. **Spec: puntos de extensión de UI para plugins** (`specs/008-plugin-ui-extensions/`,
+    completa) — le da contenido real a la sección "Plugins" que el paso 4 dejó como
+    placeholder, apoyada en los hooks de lifecycle del paso 9. Tres superficies: fila
+    de configuración clickeable en el drawer, badge propio superpuesto al marcador de
+    calendario de un día, y tarjeta propia en la pantalla principal — las tres
+    disponibles para plugins internos y externos por igual, salvo la vía de
+    configuración: un plugin interno trae su propia Activity real
+    (`PluginManifest.ActivityDeclaration`, scaffolding sin usar desde antes del paso 8);
+    un plugin externo no puede (restricción real de Android: una Activity debe estar
+    declarada de antemano en un manifest instalado, algo que un `.apk` cargado por
+    reflection nunca tiene), así que declara un esquema de campos que una pantalla
+    genérica de la app renderiza. Los badges/tarjetas, en cambio, no tienen esa
+    restricción (son `View`s/`Drawable`s normales, sin registro en el manifest), así que
+    el mismo mecanismo sirve para ambos sin código adicional. Se agregó además
+    `PluginData`, una tabla genérica compartida (`plugin_data`, `MIGRATION_4_5`) para que
+    un plugin persista sus propios datos estructurados — necesaria en particular para que
+    un badge de calendario sobreviva un reinicio de la app (la persistencia queda
+    explícitamente como responsabilidad de cada plugin, no del core).
 11. **Spec: migrar detección Wi-Fi y geolocalización a plugins**, y migrar `WFA_DAY` a
     plugin interno, sobre la infraestructura de los pasos 8–10 — acá el plugin de Wi-Fi
     recupera su propia pantalla de configuración de SSID, eligiendo (paso 7) qué

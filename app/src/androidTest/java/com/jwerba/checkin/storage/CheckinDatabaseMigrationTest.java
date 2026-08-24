@@ -44,11 +44,12 @@ public class CheckinDatabaseMigrationTest {
     public void migration1To2To3To4_survivesTheLegacySchemaWithoutExplicitNotNull() {
         createLegacyV1Database();
 
-        // CheckinDatabase now declares version 4, so a build() targets that
+        // CheckinDatabase now declares version 5, so a build() targets that
         // version regardless of which single migration is registered — a
-        // very old (never-updated) install needs the full 1→2→3→4 chain.
+        // very old (never-updated) install needs the full 1→2→3→4→5 chain
+        // (specs/008-plugin-ui-extensions/ added MIGRATION_4_5).
         CheckinDatabase db = Room.databaseBuilder(context, CheckinDatabase.class, TEST_DB_NAME)
-                .addMigrations(CheckinDatabase.MIGRATION_1_2, CheckinDatabase.MIGRATION_2_3, CheckinDatabase.MIGRATION_3_4)
+                .addMigrations(CheckinDatabase.MIGRATION_1_2, CheckinDatabase.MIGRATION_2_3, CheckinDatabase.MIGRATION_3_4, CheckinDatabase.MIGRATION_4_5)
                 .build();
 
         List<DayEntity> rows = db.dayDao().getAll();
@@ -77,7 +78,7 @@ public class CheckinDatabaseMigrationTest {
         createLegacyV2Database();
 
         CheckinDatabase db = Room.databaseBuilder(context, CheckinDatabase.class, TEST_DB_NAME)
-                .addMigrations(CheckinDatabase.MIGRATION_1_2, CheckinDatabase.MIGRATION_2_3, CheckinDatabase.MIGRATION_3_4)
+                .addMigrations(CheckinDatabase.MIGRATION_1_2, CheckinDatabase.MIGRATION_2_3, CheckinDatabase.MIGRATION_3_4, CheckinDatabase.MIGRATION_4_5)
                 .build();
 
         Map<Long, String> typeById = new HashMap<>();
@@ -108,7 +109,7 @@ public class CheckinDatabaseMigrationTest {
         createLegacyV3Database();
 
         CheckinDatabase db = Room.databaseBuilder(context, CheckinDatabase.class, TEST_DB_NAME)
-                .addMigrations(CheckinDatabase.MIGRATION_1_2, CheckinDatabase.MIGRATION_2_3, CheckinDatabase.MIGRATION_3_4)
+                .addMigrations(CheckinDatabase.MIGRATION_1_2, CheckinDatabase.MIGRATION_2_3, CheckinDatabase.MIGRATION_3_4, CheckinDatabase.MIGRATION_4_5)
                 .build();
 
         List<DayTypeEntity> dayTypes = db.dayTypeDao().getAll();
@@ -151,7 +152,7 @@ public class CheckinDatabaseMigrationTest {
         context.deleteDatabase(TEST_DB_NAME);
 
         CheckinDatabase db = Room.databaseBuilder(context, CheckinDatabase.class, TEST_DB_NAME)
-                .addMigrations(CheckinDatabase.MIGRATION_1_2, CheckinDatabase.MIGRATION_2_3, CheckinDatabase.MIGRATION_3_4)
+                .addMigrations(CheckinDatabase.MIGRATION_1_2, CheckinDatabase.MIGRATION_2_3, CheckinDatabase.MIGRATION_3_4, CheckinDatabase.MIGRATION_4_5)
                 .addCallback(CheckinDatabase.SEED_CORE_DAY_TYPES_ON_CREATE)
                 .build();
 
@@ -166,6 +167,47 @@ public class CheckinDatabaseMigrationTest {
         assertThat(byStableId).containsKey("core.holiday");
         assertThat(byStableId.get("core.office").deletable).isFalse();
         assertThat(byStableId.get("core.holiday").deletable).isFalse();
+    }
+
+    /**
+     * specs/008-plugin-ui-extensions/: MIGRATION_4_5 is purely additive
+     * (only CREATE TABLE plugin_data + its unique index) — this asserts
+     * both that the new table is usable after the upgrade and that
+     * pre-existing "dates"/"day_types" rows from a real v4 database survive
+     * untouched (Principio III).
+     */
+    @Test
+    public void migration4To5_addsPluginDataTableAndPreservesExistingData() {
+        createLegacyV4Database();
+
+        CheckinDatabase db = Room.databaseBuilder(context, CheckinDatabase.class, TEST_DB_NAME)
+                .addMigrations(CheckinDatabase.MIGRATION_1_2, CheckinDatabase.MIGRATION_2_3,
+                        CheckinDatabase.MIGRATION_3_4, CheckinDatabase.MIGRATION_4_5)
+                .build();
+
+        PluginDataEntity entity = new PluginDataEntity();
+        entity.pluginId = "test-plugin";
+        entity.recordType = "detection";
+        entity.recordId = "2026-08-23";
+        entity.date = 20688L;
+        entity.payload = "{}";
+        db.pluginDataDao().upsert(entity);
+        List<PluginDataEntity> pluginData = db.pluginDataDao().getByType("test-plugin", "detection");
+
+        List<DayEntity> days = db.dayDao().getAll();
+        List<DayTypeEntity> dayTypes = db.dayTypeDao().getAll();
+        db.close();
+
+        assertThat(pluginData).hasSize(1);
+        assertThat(pluginData.get(0).payload).isEqualTo("{}");
+
+        Map<Long, String> typeById = new HashMap<>();
+        for (DayEntity dayEntity : days) {
+            typeById.put(dayEntity.id, dayEntity.type);
+        }
+        assertThat(typeById).containsEntry(20653L, "core.office");
+        assertThat(typeById).containsEntry(20654L, "core.holiday");
+        assertThat(dayTypes).hasSize(2);
     }
 
     // Atomicity (FR-009): not covered by a dedicated test here. A faithful
@@ -212,6 +254,31 @@ public class CheckinDatabaseMigrationTest {
         legacyDb.execSQL("INSERT INTO dates (id, type) VALUES (20653, 'core.office')");
         legacyDb.execSQL("INSERT INTO dates (id, type) VALUES (20654, 'core.holiday')");
         legacyDb.setVersion(3);
+        legacyDb.close();
+    }
+
+    private void createLegacyV4Database() {
+        context.deleteDatabase(TEST_DB_NAME);
+        File dbFile = context.getDatabasePath(TEST_DB_NAME);
+        SQLiteDatabase legacyDb = SQLiteDatabase.openOrCreateDatabase(dbFile, null);
+        legacyDb.execSQL(
+                "CREATE TABLE day_types (" +
+                        "stableId TEXT NOT NULL PRIMARY KEY, " +
+                        "name TEXT, " +
+                        "iconRef TEXT NOT NULL, " +
+                        "deletable INTEGER NOT NULL)");
+        legacyDb.execSQL("INSERT INTO day_types (stableId, name, iconRef, deletable) VALUES ('core.office', NULL, 'preset:office', 0)");
+        legacyDb.execSQL("INSERT INTO day_types (stableId, name, iconRef, deletable) VALUES ('core.holiday', NULL, 'preset:holiday', 0)");
+        legacyDb.execSQL(
+                "CREATE TABLE dates (" +
+                        "id INTEGER NOT NULL, " +
+                        "type TEXT NOT NULL, " +
+                        "PRIMARY KEY(id), " +
+                        "FOREIGN KEY(type) REFERENCES day_types(stableId) ON DELETE CASCADE)");
+        legacyDb.execSQL("CREATE INDEX index_dates_type ON dates(type)");
+        legacyDb.execSQL("INSERT INTO dates (id, type) VALUES (20653, 'core.office')");
+        legacyDb.execSQL("INSERT INTO dates (id, type) VALUES (20654, 'core.holiday')");
+        legacyDb.setVersion(4);
         legacyDb.close();
     }
 }

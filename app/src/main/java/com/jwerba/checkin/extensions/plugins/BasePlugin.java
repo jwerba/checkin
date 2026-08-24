@@ -53,5 +53,17 @@ public abstract class BasePlugin implements Plugin {
         return this.pluginManifest;
     }
 
+    /**
+     * specs/008-plugin-ui-extensions/: {@code pluginContext} era
+     * package-private — inaccesible para cualquier plugin real, que por
+     * diseño vive en OTRO paquete (ej. {@code com.jwerba.checkin.plugins}).
+     * Sin este getter, un plugin no tenía forma de llamar
+     * {@code getPluginData()}/{@code invalidateCalendarBadges()} sobre su
+     * propio contexto después de {@link #initialize}.
+     */
+    protected PluginContext getPluginContext() {
+        return pluginContext;
+    }
+
     protected abstract PluginManifest createManifest();
 }

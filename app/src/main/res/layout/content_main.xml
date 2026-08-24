@@ -119,4 +119,15 @@
         </LinearLayout>
 
     </LinearLayout>
+
+    <!-- specs/008-plugin-ui-extensions/ User Story 3/5: contenedor para las
+         tarjetas que un plugin agrega — vacío por defecto, poblado en
+         MainActivity.renderPluginHomeCards(), apiladas en orden de
+         registro (research.md #10, Clarifications). -->
+    <LinearLayout
+        android:id="@+id/layout_plugin_home_cards"
+        android:layout_width="match_parent"
+        android:layout_height="wrap_content"
+        android:layout_marginTop="8dp"
+        android:orientation="vertical" />
 </LinearLayout>

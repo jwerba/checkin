@@ -17,6 +17,15 @@ public class PluginManifest {
     private List<ActivityDeclaration> activities;
     private List<ServiceDeclaration> services;
 
+    /**
+     * specs/008-plugin-ui-extensions/: esquema de configuración para un
+     * plugin externo (no puede traer su propia Activity — ver
+     * contracts/plugin-ui-contract.md). {@code null} si el plugin no
+     * declara ninguna configuración por este camino (puede tener
+     * {@link #activities} en su lugar, o ninguna de las dos).
+     */
+    private PluginConfigSchema configSchema;
+
     public PluginManifest() {
         this.requiredPermissions = new ArrayList<>();
         this.activities = new ArrayList<>();
@@ -94,6 +103,14 @@ public class PluginManifest {
 
     public void setServices(List<ServiceDeclaration> services) {
         this.services = services;
+    }
+
+    public PluginConfigSchema getConfigSchema() {
+        return configSchema;
+    }
+
+    public void setConfigSchema(PluginConfigSchema configSchema) {
+        this.configSchema = configSchema;
     }
 
     // Clases internas para declaraciones

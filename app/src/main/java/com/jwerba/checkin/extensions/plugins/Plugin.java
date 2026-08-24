@@ -1,5 +1,9 @@
 package com.jwerba.checkin.extensions.plugins;
 
+import android.content.Context;
+import android.graphics.drawable.Drawable;
+import android.view.View;
+
 import androidx.annotation.Nullable;
 
 import com.jwerba.checkin.model.Day;
@@ -126,5 +130,30 @@ public interface Plugin {
      * (FR-016).
      */
     default void onAfterDayTypeDeleted(String stableId) {
+    }
+
+    // --- Puntos de extensión de UI (specs/008-plugin-ui-extensions/) ---
+    // Default/no-op — un plugin solo los overridea si tiene algo para
+    // mostrar. Se llaman en un momento y desde un componente distintos de
+    // los eventos de arriba — ver contracts/plugin-ui-contract.md.
+
+    /**
+     * Badge a superponer sobre el marcador de tipo de día de {@code date}
+     * (no lo reemplaza), o {@code null} si no hay nada que mostrar ese día.
+     * Se llama desde cero después de cada reinicio de la app — si tu
+     * respuesta depende de algo que pasó en el pasado, sos vos quien tiene
+     * que haberlo persistido (ver {@link PluginContext#getPluginData()}).
+     */
+    default Drawable getCalendarBadge(LocalDate date) {
+        return null;
+    }
+
+    /**
+     * Una tarjeta propia para la pantalla principal (se apila junto a las
+     * demás, en orden de registro), o {@code null} si no querés agregar
+     * ninguna.
+     */
+    default View getHomeCardView(Context context) {
+        return null;
     }
 }

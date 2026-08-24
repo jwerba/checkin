@@ -3,15 +3,19 @@ package com.jwerba.checkin.extensions.plugins;
 import android.content.Context;
 import android.util.Log;
 
+import androidx.lifecycle.LiveData;
+import androidx.lifecycle.MutableLiveData;
+
 import com.jwerba.checkin.model.Day;
 import com.jwerba.checkin.model.DayTypeId;
 
 import java.time.LocalDate;
 import java.util.ArrayList;
-import java.util.HashMap;
+import java.util.LinkedHashMap;
 import java.util.List;
 import java.util.Map;
 import java.util.function.Consumer;
+import java.util.function.Function;
 
 /**
  * Manager central que gestiona todos los plugins
@@ -21,6 +25,10 @@ public class PluginManager {
     private static PluginManager INSTANCE;
 
     private final Context context;
+    // LinkedHashMap (no HashMap): specs/008-plugin-ui-extensions/research.md
+    // #10 — el orden de registro tiene que ser una garantía real, no un
+    // accidente de implementación, para que "las tarjetas de home se
+    // apilan en orden de registro" (Clarifications) se cumpla siempre.
     private final Map<String, Plugin> loadedPlugins;
 
     /**
@@ -34,9 +42,20 @@ public class PluginManager {
     private CalendarMonth lastVisibleMonth;
     private List<Day> lastDaysLoaded;
 
+    /**
+     * specs/008-plugin-ui-extensions/research.md #11: un plugin dispara
+     * esto (vía {@code PluginContext#invalidateCalendarBadges()}) cuando,
+     * por su propio evento, decide que su respuesta a
+     * {@code getCalendarBadge()} cambió. MainActivity la observa
+     * directamente — nunca pasa por MainViewModel/recompute() de cuota.
+     * El valor en sí no importa, solo que cambió.
+     */
+    private final MutableLiveData<Integer> calendarInvalidationSignal = new MutableLiveData<>();
+    private int calendarInvalidationCount = 0;
+
     private PluginManager(Context context) {
         this.context = context.getApplicationContext();
-        this.loadedPlugins = new HashMap<>();
+        this.loadedPlugins = new LinkedHashMap<>();
     }
 
     public static synchronized PluginManager getInstance(Context context) {
@@ -63,6 +82,11 @@ public class PluginManager {
         try {
             PluginContext pluginContext = new PluginContext(context, this);
             plugin.initialize(pluginContext);
+            // specs/008-plugin-ui-extensions/: recién acá plugin.getId() es
+            // confiable (initialize() ya armó el manifest) — ver comentario
+            // en PluginContext sobre por qué esto no se pudo hacer en el
+            // constructor.
+            pluginContext.setPluginId(plugin.getId());
 
             if (loadedPlugins.containsKey(plugin.getId())) {
                 Log.w(TAG, "Plugin already registered: " + plugin.getId());
@@ -236,6 +260,37 @@ public class PluginManager {
                 Log.e(TAG, "Plugin lifecycle callback failed: " + plugin.getId(), e);
             }
         }
+    }
+
+    /**
+     * Variante de {@link #dispatch} para consultas con resultado (badges de
+     * calendario, tarjetas de home) — junta un valor por plugin, aislando
+     * fallos igual que {@code dispatch()} y descartando los {@code null}
+     * (specs/008-plugin-ui-extensions/research.md #6).
+     */
+    public <T> List<T> collect(Function<Plugin, T> fn) {
+        List<T> results = new ArrayList<>();
+        for (Plugin plugin : loadedPlugins.values()) {
+            try {
+                T result = fn.apply(plugin);
+                if (result != null) {
+                    results.add(result);
+                }
+            } catch (Exception e) {
+                Log.e(TAG, "Plugin UI contribution failed: " + plugin.getId(), e);
+            }
+        }
+        return results;
+    }
+
+    /** specs/008-plugin-ui-extensions/research.md #11 — MainActivity la observa directo. */
+    public LiveData<Integer> getCalendarInvalidationSignal() {
+        return calendarInvalidationSignal;
+    }
+
+    void invalidateCalendarBadges() {
+        calendarInvalidationCount++;
+        calendarInvalidationSignal.postValue(calendarInvalidationCount);
     }
 
     CalendarMonth getLastVisibleMonth() {

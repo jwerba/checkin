@@ -23,9 +23,23 @@ public class PluginContext {
     private final Context applicationContext;
     private final PluginManager pluginManager;
 
+    /**
+     * specs/008-plugin-ui-extensions/: seteado por
+     * {@code PluginManager#registerPlugin} recién DESPUÉS de
+     * {@code plugin.initialize(this)}, porque {@code plugin.getId()} no es
+     * confiable hasta que ese initialize() termina (el id viene del
+     * manifest que el propio initialize() arma) — construir el
+     * PluginContext ya con el id no era posible sin invertir ese orden.
+     */
+    private String pluginId = "";
+
     public PluginContext(Context applicationContext, PluginManager pluginManager) {
         this.applicationContext = applicationContext;
         this.pluginManager = pluginManager;
+    }
+
+    void setPluginId(String pluginId) {
+        this.pluginId = pluginId;
     }
 
     public Context getApplicationContext() {
@@ -76,5 +90,27 @@ public class PluginContext {
         int requiredDays = CalendarUiState.getExpectedPresenceDays(target.year, target.month, quotaRatio);
         int presentDays = getDataManager().get(target.year, target.month).size();
         return new MonthStats(requiredDays, requiredDays - presentDays);
+    }
+
+    /**
+     * specs/008-plugin-ui-extensions/research.md #11. Dispará esto cuando,
+     * por tu propio evento, decidas que tu respuesta a
+     * {@code Plugin#getCalendarBadge} cambió para alguna fecha — el
+     * calendario se redibuja solo, sin que tengas que saber nada de
+     * {@code MainActivity}/{@code MainViewModel}.
+     */
+    public void invalidateCalendarBadges() {
+        pluginManager.invalidateCalendarBadges();
+    }
+
+    /**
+     * specs/008-plugin-ui-extensions/research.md #13. Tu propio espacio
+     * aislado para guardar datos estructurados — nunca podés leer ni
+     * escribir los de otro plugin (tu {@code pluginId} ya viene
+     * incorporado). Para configuración simple, preferí en cambio
+     * {@link PluginConfigSchema}/{@code PluginSettingsStore}.
+     */
+    public PluginDataStore getPluginData() {
+        return new PluginDataStore(pluginId, CheckinDatabase.getInstance(applicationContext).pluginDataDao());
     }
 }

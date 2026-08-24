@@ -41,12 +41,25 @@ public class CalendarUiState {
     public final int missingDays;
     public final Map<String, DayTypeId> dayTypeMap;
 
+    /**
+     * specs/008-plugin-ui-extensions/: el mismo marcador ya usado para
+     * construir cada {@link EventDay} en {@link #events}, indexado por
+     * {@link #dateKey}. Necesario porque {@code EventDay.imageDrawable} es
+     * {@code internal} en la librería (Kotlin) — no hay forma de leerlo de
+     * vuelta desde Java una vez construido el EventDay, así que quien
+     * necesite componer algo encima (un badge de plugin,
+     * MainActivity.renderCalendarEvents()) necesita el Drawable original
+     * por otro lado.
+     */
+    public final Map<String, Drawable> markersByDateKey;
+
     private CalendarUiState(List<EventDay> events, int requiredDays, int missingDays,
-                             Map<String, DayTypeId> dayTypeMap) {
+                             Map<String, DayTypeId> dayTypeMap, Map<String, Drawable> markersByDateKey) {
         this.events = events;
         this.requiredDays = requiredDays;
         this.missingDays = missingDays;
         this.dayTypeMap = dayTypeMap;
+        this.markersByDateKey = markersByDateKey;
     }
 
     /**
@@ -68,6 +81,7 @@ public class CalendarUiState {
         // cells need their marker too — only the quota math above stays
         // scoped to the exact month being viewed.
         Map<String, DayTypeId> dayTypeMap = new HashMap<>();
+        Map<String, Drawable> markersByDateKey = new HashMap<>();
         List<EventDay> events = new ArrayList<>();
         for (Day day : allDays) {
             Calendar cal = localDateToCalendar(day.getDate());
@@ -75,13 +89,14 @@ public class CalendarUiState {
             Drawable marker = markerDrawables.get(day.getTypeId().toStableId());
             if (marker != null) {
                 events.add(new EventDay(cal, marker));
+                markersByDateKey.put(dateKey(cal), marker);
             }
         }
 
         int requiredDays = getExpectedPresenceDays(year, month, quotaRatio);
         int missingDays = requiredDays - presentDays;
 
-        return new CalendarUiState(events, requiredDays, missingDays, dayTypeMap);
+        return new CalendarUiState(events, requiredDays, missingDays, dayTypeMap, markersByDateKey);
     }
 
     public static String dateKey(Calendar cal) {

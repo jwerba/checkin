@@ -9,7 +9,7 @@ import androidx.room.RoomDatabase;
 import androidx.room.migration.Migration;
 import androidx.sqlite.db.SupportSQLiteDatabase;
 
-@Database(entities = {DayEntity.class, DayTypeEntity.class}, version = 4, exportSchema = false)
+@Database(entities = {DayEntity.class, DayTypeEntity.class, PluginDataEntity.class}, version = 5, exportSchema = false)
 public abstract class CheckinDatabase extends RoomDatabase {
 
     private static final String DATABASE_NAME = "checkInDatabase";
@@ -19,6 +19,8 @@ public abstract class CheckinDatabase extends RoomDatabase {
     public abstract DayDao dayDao();
 
     public abstract DayTypeDao dayTypeDao();
+
+    public abstract PluginDataDao pluginDataDao();
 
     /**
      * The legacy SQLiteOpenHelper-based storage left existing installs on DB
@@ -137,6 +139,30 @@ public abstract class CheckinDatabase extends RoomDatabase {
         }
     };
 
+    /**
+     * specs/008-plugin-ui-extensions/research.md #14: purely additive —
+     * only creates "plugin_data" (+ its unique index), never touches
+     * "dates"/"day_types". Lower risk than MIGRATION_1_2/2_3/3_4, which all
+     * rebuilt "dates", but still verified against real data (Principio III)
+     * since it's a real schema change.
+     */
+    static final Migration MIGRATION_4_5 = new Migration(4, 5) {
+        @Override
+        public void migrate(@NonNull SupportSQLiteDatabase database) {
+            database.execSQL(
+                    "CREATE TABLE plugin_data (" +
+                            "id INTEGER NOT NULL PRIMARY KEY AUTOINCREMENT, " +
+                            "pluginId TEXT NOT NULL, " +
+                            "recordType TEXT NOT NULL, " +
+                            "recordId TEXT NOT NULL, " +
+                            "date INTEGER, " +
+                            "payload TEXT NOT NULL)");
+            database.execSQL(
+                    "CREATE UNIQUE INDEX index_plugin_data_pluginId_recordType_recordId " +
+                            "ON plugin_data(pluginId, recordType, recordId)");
+        }
+    };
+
     public static CheckinDatabase getInstance(Context context) {
         if (instance == null) {
             synchronized (CheckinDatabase.class) {
@@ -145,7 +171,7 @@ public abstract class CheckinDatabase extends RoomDatabase {
                                     context.getApplicationContext(),
                                     CheckinDatabase.class,
                                     DATABASE_NAME)
-                            .addMigrations(MIGRATION_1_2, MIGRATION_2_3, MIGRATION_3_4)
+                            .addMigrations(MIGRATION_1_2, MIGRATION_2_3, MIGRATION_3_4, MIGRATION_4_5)
                             .addCallback(SEED_CORE_DAY_TYPES_ON_CREATE)
                             .build();
                 }

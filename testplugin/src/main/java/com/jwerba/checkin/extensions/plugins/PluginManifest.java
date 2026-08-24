@@ -12,6 +12,7 @@ public class PluginManifest {
     private String description;
     private String author;
     private List<String> requiredPermissions;
+    private PluginConfigSchema configSchema;
 
     public PluginManifest() {
         this.requiredPermissions = new ArrayList<>();
@@ -58,5 +59,13 @@ public class PluginManifest {
 
     public void setRequiredPermissions(List<String> requiredPermissions) {
         this.requiredPermissions = requiredPermissions;
+    }
+
+    public PluginConfigSchema getConfigSchema() {
+        return configSchema;
+    }
+
+    public void setConfigSchema(PluginConfigSchema configSchema) {
+        this.configSchema = configSchema;
     }
 }
