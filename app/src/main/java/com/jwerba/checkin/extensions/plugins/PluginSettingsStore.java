@@ -30,4 +30,15 @@ public class PluginSettingsStore {
                 .putString(buildKey(pluginId, key), value)
                 .apply();
     }
+
+    public boolean getBoolean(Context context, String pluginId, String key, boolean defaultValue) {
+        SharedPreferences preferences = PreferenceManager.getDefaultSharedPreferences(context);
+        return preferences.getBoolean(buildKey(pluginId, key), defaultValue);
+    }
+
+    public void setBoolean(Context context, String pluginId, String key, boolean value) {
+        PreferenceManager.getDefaultSharedPreferences(context).edit()
+                .putBoolean(buildKey(pluginId, key), value)
+                .apply();
+    }
 }

@@ -50,6 +50,10 @@ dependencies {
     implementation 'androidx.constraintlayout:constraintlayout:2.1.4'
     testImplementation 'junit:junit:4.12'
     testImplementation 'com.google.truth:truth:1.1.5'
+    // specs/009-detection-plugin-base/: android.jar's org.json classes are
+    // stubs on the host JVM test runner — GeofencePayload's JSON round-trip
+    // needs a real implementation to test without Robolectric.
+    testImplementation 'org.json:json:20240303'
     implementation 'androidx.appcompat:appcompat:1.6.1'
     implementation 'com.google.android.material:material:1.11.0'
     implementation 'androidx.cardview:cardview:1.0.0'

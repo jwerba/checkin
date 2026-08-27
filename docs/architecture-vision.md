@@ -129,7 +129,7 @@ hacer después" — eso es cross-spec, no algo que una sola spec valide contra s
 | `REGULAR_DAY` | Día sin marcar, no cuenta para la cuota | **No es un `Day` type.** Nunca se persiste hoy (marcarlo borra la fila); se reemplaza por una acción de UI ("borrar marca") en vez de un tipo elegible | Decidido en `specs/001-day-model-refactor/spec.md` — revierte la idea original de `RegularDay` como subtipo |
 | `HOLIDAY_DAY` | Feriado; reduce el denominador de días requeridos | Core: `HolidayDay` (`countsAsPresent = true`) | Confirmado — equivalencia matemática con el cálculo actual verificada en `specs/001-day-model-refactor/spec.md` |
 | `OFFICE_DAY` | Marcado manual, cuenta para la cuota | Core (único tipo manual que queda; tipo base de la app) | Confirmado en `specs/001-day-model-refactor/spec.md` |
-| `WFA_DAY` | Marcado manual, hoy cuenta para la cuota | **No es un tipo del núcleo** (ni siquiera temporal). Histórico migra a `OFFICE_DAY`; se reintroduce como plugin interno en el paso 10 | Decidido en `specs/001-day-model-refactor/spec.md` — más fiel al "Resumen del diseño" original, que ya usaba WFA como ejemplo de extensión, no de tipo base |
+| `WFA_DAY` | Marcado manual, hoy cuenta para la cuota | **No es un tipo del núcleo.** Histórico migra a `OFFICE_DAY`; el usuario puede recrearlo como tipo de día custom (nombre + ícono) vía `specs/005-configurable-day-types/` — no se reintroduce como plugin (decisión revertida al refinar el paso 11) | Decidido en `specs/001-day-model-refactor/spec.md` (la versión original planteaba reintroducirlo como plugin); revertido — `specs/005-configurable-day-types/` ya cubre el caso sin necesitar plugin |
 | `VERIFIED_OFFICE_DAY` | Generado automáticamente por una `DetectionStrategy` exitosa | **No es un tipo del núcleo.** Toda la detección automática (no solo el tipo de día) es implementación interna del futuro plugin de detección (paso 10). Mientras ese plugin no exista, la auto-detección queda pausada y los días históricos "verificados" se migran a `OFFICE_DAY` | Decidido por el usuario en `specs/001-day-model-refactor/spec.md` — implica pausar una función que hoy anda de punta a punta, aceptado explícitamente |
 
 **Nota adicional**: la extensibilidad misma (poder registrar un tipo de día nuevo,
@@ -243,7 +243,29 @@ Orden por dependencia; cada ítem es una spec independiente salvo el 0 y el 1
     un plugin persista sus propios datos estructurados — necesaria en particular para que
     un badge de calendario sobreviva un reinicio de la app (la persistencia queda
     explícitamente como responsabilidad de cada plugin, no del core).
-11. **Spec: migrar detección Wi-Fi y geolocalización a plugins**, y migrar `WFA_DAY` a
-    plugin interno, sobre la infraestructura de los pasos 8–10 — acá el plugin de Wi-Fi
-    recupera su propia pantalla de configuración de SSID, eligiendo (paso 7) qué
-    `DayType` marcar cuando detecta presencia.
+11. **Spec: migrar detección Wi-Fi y geolocalización a plugins**, sobre la
+    infraestructura de los pasos 8–10. (Migrar `WFA_DAY` a plugin interno, mencionado en
+    versiones anteriores de este paso, se descartó: `specs/005-configurable-day-types/`
+    ya le permite al usuario recrearlo como tipo de día custom, sin necesitar lógica de
+    plugin — ver fila `WFA_DAY` del inventario de migración arriba.) Las dos estrategias
+    hoy están acopladas en un único `DetectionStrategyManager` y comparten un
+    `DetectionWorker`/`DetectionRunner` que, desde `specs/001-day-model-refactor/`, ya no
+    persiste ningún `Day` (pausado a propósito). Se parte en 3 specs, en este orden:
+    - **11a+11c-i** — base común de "plugin de detección" (cómo un plugin programa su
+      propio chequeo periódico, en vez de depender del `DetectionWorker` compartido;
+      cómo elige qué `DayType` marcar al detectar, vía `PluginContext.getDayTypes()` del
+      paso 9; cómo persiste su propio historial de detecciones vía `PluginData` del
+      paso 10) + gestión de geofences (UI para crear un geofence por centro+radio con un
+      botón "usar ubicación actual", sin mapa en esta versión; guardado como
+      `PluginData`; soporta más de un geofence).
+    - **11c-ii** — plugin de Geolocalización propiamente dicho, sobre 11a+11c-i: evalúa
+      la ubicación contra todos los geofences guardados, con un toggle propio
+      (preguntar confirmación antes de marcar vs. marcar directo). Limpia su propia
+      parte del código viejo (`GeoFencingDetectionStrategy`, la entrada de geo en
+      `DetectionStrategyManager`) — el Wi-Fi que queda ahí adentro sigue funcionando con
+      el sistema viejo hasta el próximo paso.
+    - **11b** — plugin de Wi-Fi, al final: recupera su propia pantalla de configuración
+      de SSID (`PluginManifest.ActivityDeclaration`, paso 10), mismo toggle
+      confirmar/automático que 11c-ii, y hace la limpieza final de lo que quede de
+      `DetectionStrategyManager`/`DetectionWorker`/`DetectionRunner` — ya nada más los
+      necesita.

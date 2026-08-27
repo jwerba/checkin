@@ -1,4 +1,4 @@
-package com.jwerba.checkin.plugins;
+package com.jwerba.checkin.plugins.myplugin;
 
 import android.os.Bundle;
 import android.widget.EditText;

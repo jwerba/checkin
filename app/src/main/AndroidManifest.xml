@@ -60,7 +60,7 @@
              ActivityDeclaration needs its Activity declared here too, same
              as any other Activity in the app. -->
         <activity
-            android:name=".plugins.MyPluginConfigActivity"
+            android:name=".plugins.myplugin.MyPluginConfigActivity"
             android:exported="false"
             android:label="@string/title_activity_my_plugin_config"
             android:theme="@style/AppTheme.NoActionBar"
@@ -74,8 +74,25 @@
             android:exported="false"
             android:theme="@style/AppTheme.NoActionBar"
             android:parentActivityName=".activities.MainActivity" />
+        <!-- specs/009-detection-plugin-base/ US1: GeoDetectionPlugin's own
+             geofence management screens. -->
+        <activity
+            android:name=".plugins.geodetection.GeofencesActivity"
+            android:exported="false"
+            android:label="@string/title_activity_geofences"
+            android:theme="@style/AppTheme.NoActionBar"
+            android:parentActivityName=".activities.MainActivity" />
+        <activity
+            android:name=".plugins.geodetection.GeofenceFormActivity"
+            android:exported="false"
+            android:label="@string/title_activity_geofence_form"
+            android:theme="@style/AppTheme.NoActionBar"
+            android:parentActivityName=".plugins.geodetection.GeofencesActivity" />
 
-        <receiver android:name=".geolocation.GeofenceBroadcastReceiver" android:enabled="true"
+        <!-- specs/010-geolocation-plugin/ US1: acción "Sí, confirmo" de la
+             notificación de GeoNotifier — solo se dispara vía el
+             PendingIntent propio de esa notificación, sin intent-filter. -->
+        <receiver android:name=".plugins.geodetection.GeoConfirmationReceiver" android:enabled="true"
             android:exported="false">
         </receiver>
 

@@ -156,4 +156,11 @@ public interface Plugin {
     default View getHomeCardView(Context context) {
         return null;
     }
+
+    // NOTA: la detección de presencia (checkPresence()) deliberadamente NO es
+    // un método de esta interfaz — ver
+    // extensions/plugins/detection/DetectionCapable.java. Ponerlo acá como
+    // default implicaría que cualquier plugin "checkea presencia", cuando es
+    // una capacidad de un subconjunto de plugins (specs/010-geolocation-plugin/,
+    // corrección post-implementación).
 }

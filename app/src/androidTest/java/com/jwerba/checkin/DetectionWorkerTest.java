@@ -12,10 +12,8 @@ import androidx.work.testing.TestListenableWorkerBuilder;
 import com.jwerba.checkin.storage.CheckinDatabase;
 import com.jwerba.checkin.storage.DayDao;
 import com.jwerba.checkin.storage.DayEntity;
-import com.jwerba.checkin.strategies.GeoFencingDetectionStrategy;
 
 import org.junit.After;
-import org.junit.Before;
 import org.junit.Test;
 import org.junit.runner.RunWith;
 
@@ -29,6 +27,16 @@ import java.util.concurrent.ExecutionException;
  * and the whole detection subsystem is deferred to a future plugin (roadmap
  * step 8). This replaces the old assertion (from before that spec) that a
  * VERIFIED_OFFICE_DAY row got written on a successful detection.
+ *
+ * specs/010-geolocation-plugin/: {@code GeoFencingDetectionStrategy} — used
+ * here only to force a deterministic {@code detected=true} run — was removed
+ * (Wi-Fi's own detection moved to a plugin, geo's replaced by
+ * {@code GeoDetectionPlugin}). {@code DetectionStrategyManager} now only
+ * wraps {@code WifiDetectionStrategy}, whose result depends on real Wi-Fi
+ * state that a test can't force — this test now only asserts the
+ * non-persistence guarantee against whatever {@code runDetections()}
+ * naturally reports on the test device, not specifically the detected=true
+ * branch.
  */
 @RunWith(AndroidJUnit4.class)
 public class DetectionWorkerTest {
@@ -36,15 +44,9 @@ public class DetectionWorkerTest {
     private final Context context = ApplicationProvider.getApplicationContext();
     private final long todayEpochDay = LocalDate.now().toEpochDay();
 
-    @Before
-    public void seedGeofenceInsideState() {
-        GeoFencingDetectionStrategy.setInsideGeofence(context, true);
-    }
-
     @After
     public void cleanUp() {
         CheckinDatabase.getInstance(context).dayDao().deleteById(todayEpochDay);
-        GeoFencingDetectionStrategy.setInsideGeofence(context, false);
     }
 
     @Test

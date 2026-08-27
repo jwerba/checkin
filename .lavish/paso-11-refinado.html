@@ -1,0 +1,181 @@
+<!doctype html>
+<html lang="es" data-theme="corporate">
+<head>
+<meta charset="UTF-8" />
+<meta name="viewport" content="width=device-width, initial-scale=1.0" />
+<title>Paso 11 — refinado</title>
+<link rel="stylesheet" href="https://cdn.jsdelivr.net/npm/daisyui@5.5.19/daisyui.css">
+<link rel="stylesheet" href="https://cdn.jsdelivr.net/npm/daisyui@5.5.19/themes.css">
+<script src="https://cdn.jsdelivr.net/npm/@tailwindcss/browser@4.2.4/dist/index.global.js"></script>
+<style>
+  *, *::before, *::after { box-sizing: border-box; }
+  :where(.grid, .flex) > * { min-width: 0; }
+  :where(p, h1, h2, h3, h4, li, td, th, .badge) { overflow-wrap: anywhere; }
+  code.evidence { font-family: ui-monospace, "SF Mono", Menlo, monospace; }
+</style>
+</head>
+<body class="bg-base-200 text-base-content">
+<main class="mx-auto max-w-5xl p-6 lg:p-10 space-y-10">
+
+  <header class="space-y-2">
+    <div class="text-sm uppercase tracking-wide text-base-content/60">Hoja de ruta · Checkin · plugins</div>
+    <h1 class="text-4xl font-bold text-balance">Paso 11: migrar detección Wi-Fi/Geo a plugins</h1>
+    <p class="text-base-content/70 max-w-3xl">
+      Hoy es un solo ítem de la hoja de ruta (<code class="evidence">docs/architecture-vision.md</code>) que en realidad
+      empaqueta varias cosas independientes: dos estrategias de detección con complejidad muy distinta, un cambio de
+      comportamiento real (volver a marcar días automáticamente, hoy deliberadamente pausado), y una limpieza de código
+      viejo. Esta página propuso partirlo en 3 specs chicas — <strong>ya sin decisiones pendientes</strong>, lista para
+      arrancar <code class="evidence">/speckit-specify</code>. <span class="badge badge-success badge-sm">todo resuelto</span>
+    </p>
+  </header>
+
+  <!-- ESTADO ACTUAL -->
+  <section class="space-y-4">
+    <h2 class="text-2xl font-semibold">Estado actual (verificado en el código)</h2>
+    <div class="grid md:grid-cols-2 gap-4">
+      <div class="card card-border bg-base-100">
+        <div class="card-body">
+          <h3 class="card-title text-base">Las dos estrategias están acopladas</h3>
+          <p class="text-sm text-base-content/70"><code class="evidence">DetectionStrategyManager.java</code> las hardcodea juntas — no hay forma de tener una sin la otra hoy:</p>
+          <div class="mockup-code text-xs mt-2">
+            <pre data-prefix=""><code>strategies.add(new WifiDetectionStrategy(context, "AndroidWifi"));</code></pre>
+            <pre data-prefix=""><code>strategies.add(new GeoFencingDetectionStrategy(context));</code></pre>
+          </div>
+        </div>
+      </div>
+      <div class="card card-border bg-base-100">
+        <div class="card-body">
+          <h3 class="card-title text-base">La detección ya no marca ningún día</h3>
+          <p class="text-sm text-base-content/70"><code class="evidence">DetectionWorker.doWork()</code> — pausado desde spec 001, a propósito:</p>
+          <div class="mockup-code text-xs mt-2">
+            <pre data-prefix="//"><code>ya no persiste un Day — deliberado, no bug</code></pre>
+            <pre data-prefix=""><code>Result.success(Data{"detected": boolean})</code></pre>
+          </div>
+        </div>
+      </div>
+      <div class="card card-border bg-base-100">
+        <div class="card-body">
+          <h3 class="card-title text-base">Wi-Fi: simple</h3>
+          <ul class="text-sm text-base-content/70 list-disc list-inside space-y-1">
+            <li>Solo <code class="evidence">WifiManager</code> + SSID configurado</li>
+            <li>Sin permiso runtime especial, sin Play Services</li>
+            <li>Ya tiene su config real: <code class="evidence">ConfigurationSettings.getSsid()</code></li>
+          </ul>
+        </div>
+      </div>
+      <div class="card card-border bg-base-100 border-warning/50">
+        <div class="card-body">
+          <h3 class="card-title text-base">Geo: bastante más complejo <span class="badge badge-warning badge-sm">creció con tu feedback</span></h3>
+          <ul class="text-sm text-base-content/70 list-disc list-inside space-y-1">
+            <li>Depende de Play Services (<code class="evidence">GeofencingClient</code>)</li>
+            <li>Necesita <code class="evidence">ACCESS_FINE_LOCATION</code> en runtime</li>
+            <li>Lat/lng/radio <strong>hardcodeados</strong> en el constructor, un solo geofence</li>
+            <li>Un <code class="evidence">BroadcastReceiver</code> aparte persiste el estado</li>
+          </ul>
+          <div class="alert alert-warning alert-soft text-sm mt-2">
+            <span>Tu comentario: el usuario tiene que poder crear el geofence marcando centro + radio (o el polígono), guardarlo, y poder crear <strong>más de uno</strong>. Esto es más que "hacerlo configurable" — es una feature de gestión de geofences en sí misma. La separé abajo en 11c-i/11c-ii.</span>
+          </div>
+        </div>
+      </div>
+    </div>
+  </section>
+
+  <!-- PROPUESTA -->
+  <section class="space-y-4">
+    <h2 class="text-2xl font-semibold">Propuesta: 3 specs en vez de 1</h2>
+    <div class="alert alert-info alert-soft text-sm">
+      <span><strong>Tu feedback:</strong> Wi-Fi va al final de todo, después de la limpieza. Esto generó un problema real que te explico abajo (⚠️) y ya resolví con una propuesta — la limpieza no puede ser "un paso aparte antes de Wi-Fi" porque el código viejo todavía tiene que seguir sirviendo Wi-Fi hasta que 11b exista. La distribuí: cada spec limpia lo suyo cuando lo reemplaza.</span>
+    </div>
+    <ul class="steps steps-vertical lg:steps-horizontal w-full">
+      <li class="step step-primary">11a+11c-i · Base + geofences</li>
+      <li class="step step-primary">11c-ii · Plugin Geo <span class="text-xs block opacity-70">(+ limpia lo suyo)</span></li>
+      <li class="step">11b · Plugin Wi-Fi <span class="text-xs block opacity-70">(al final + limpia el resto)</span></li>
+    </ul>
+
+    <div class="grid md:grid-cols-2 gap-4">
+      <div class="card card-border bg-base-100 border-primary/40 ring-2 ring-primary/30">
+        <div class="card-body">
+          <div class="flex items-center gap-2">
+            <span class="badge badge-primary">11a + 11c-i</span>
+            <h3 class="card-title text-base m-0">Base común + gestión de geofences</h3>
+            <span class="badge badge-primary badge-sm ml-auto">arrancás acá</span>
+          </div>
+          <p class="text-sm text-base-content/70">Una sola spec (ver pregunta 1) — el patrón compartido de "plugin de detección" más la primera cosa real que lo necesita:</p>
+          <ul class="text-sm text-base-content/70 list-disc list-inside space-y-1">
+            <li>Cómo un plugin programa su propio chequeo periódico (hoy es un único <code class="evidence">DetectionWorker</code> compartido)</li>
+            <li>Cómo elige qué <code class="evidence">DayType</code> marcar al detectar (spec 007)</li>
+            <li>Cómo persiste su historial de detecciones (<code class="evidence">PluginData</code>, spec 008)</li>
+            <li>UI para crear un geofence: textbox de coordenadas + botón "Aquí" (ubicación actual) + input de radio en metros (resuelto, pregunta 5 vieja)</li>
+            <li>Guarda cada geofence como su propio <code class="evidence">PluginData</code> record — soporta más de uno</li>
+          </ul>
+        </div>
+      </div>
+
+      <div class="card card-border bg-base-100 border-primary/40 ring-2 ring-primary/30">
+        <div class="card-body">
+          <div class="flex items-center gap-2">
+            <span class="badge badge-primary">11c-ii</span>
+            <h3 class="card-title text-base m-0">Plugin de Geolocalización</h3>
+          </div>
+          <p class="text-sm text-base-content/70">Sobre 11a+11c-i — el plugin en sí, evaluando contra <strong>todos</strong> los geofences guardados:</p>
+          <ul class="text-sm text-base-content/70 list-disc list-inside space-y-1">
+            <li>Permiso runtime de ubicación, Play Services, <code class="evidence">GeofenceBroadcastReceiver</code> (ahora N geofences, no 1)</li>
+            <li>Configurable: al detectar, ¿pregunta confirmación antes de marcar, o marca directo? (resuelto, pregunta 2 vieja — ahora es un toggle del propio plugin, no una decisión de spec)</li>
+            <li><strong>Limpia su propia parte</strong> del código viejo: <code class="evidence">GeoFencingDetectionStrategy</code>, y saca la geo de <code class="evidence">DetectionStrategyManager</code> — el Wi-Fi de ahí adentro sigue andando con el sistema viejo hasta 11b</li>
+          </ul>
+        </div>
+      </div>
+
+      <div class="card card-border bg-base-100 md:col-span-2">
+        <div class="card-body">
+          <div class="flex items-center gap-2">
+            <span class="badge badge-outline">11b</span>
+            <h3 class="card-title text-base m-0">Plugin de Wi-Fi</h3>
+            <span class="badge badge-ghost badge-sm ml-auto">al final, según tu feedback</span>
+          </div>
+          <p class="text-sm text-base-content/70">El más simple de los dos, pero ahora al final — reusa el patrón que 11c-ii ya validó:</p>
+          <ul class="text-sm text-base-content/70 list-disc list-inside space-y-1">
+            <li>Recupera su pantalla de config de SSID (spec 008, <code class="evidence">ActivityDeclaration</code>)</li>
+            <li>Mismo toggle "pregunta antes de marcar / marca directo" que 11c-ii</li>
+            <li>Badge de calendario mostrando qué días se detectaron por Wi-Fi</li>
+            <li><strong>Limpieza final</strong>: acá sí desaparece del todo lo que quedaba de <code class="evidence">DetectionStrategyManager</code>/<code class="evidence">DetectionWorker</code>/<code class="evidence">DetectionRunner</code> — ya nada los necesita (Principio V)</li>
+          </ul>
+        </div>
+      </div>
+    </div>
+  </section>
+
+  <!-- DECIDIDO -->
+  <section class="space-y-3">
+    <h2 class="text-2xl font-semibold">Ya resuelto por tu feedback</h2>
+    <div class="grid md:grid-cols-2 gap-3">
+      <div class="alert alert-success alert-soft text-sm">
+        <span><strong>Orden:</strong> arrancás por 11c-i (geofences), seguís con 11c-ii (plugin Geo), y Wi-Fi (11b) queda para el final de todo.</span>
+      </div>
+      <div class="alert alert-success alert-soft text-sm">
+        <span><strong>Geofence:</strong> configurable, con creación por centro+radio, guardado, soporte para más de uno. Ahora es el paso 11a+11c-i.</span>
+      </div>
+      <div class="alert alert-success alert-soft text-sm">
+        <span><strong>Auto-marcado (preg. 2 vieja):</strong> no es una decisión de spec — cada plugin (Wi-Fi y Geo) trae su propio toggle de configuración: "preguntar confirmación antes de marcar" vs. "marcar directo sin intervención".</span>
+      </div>
+      <div class="alert alert-success alert-soft text-sm">
+        <span><strong>Creación de geofence (preg. 5 vieja):</strong> v1 sin mapa — un textbox de coordenadas, un botón "Aquí" que las completa con la ubicación actual, y un input de radio en metros.</span>
+      </div>
+      <div class="alert alert-success alert-soft text-sm md:col-span-2">
+        <span><strong>Bundling 11a+11c-i (preg. 1, confirmada):</strong> una sola spec para arrancar — base común de "plugin de detección" + gestión de geofences, no separadas.</span>
+      </div>
+    </div>
+  </section>
+
+  <section class="alert alert-success text-sm">
+    <span>✅ <strong>Sin decisiones pendientes.</strong> Las 3 specs (11a+11c-i → 11c-ii → 11b) están listas para especificarse en ese orden.</span>
+  </section>
+
+  <footer class="text-sm text-base-content/50 pt-4 border-t border-base-content/10">
+    Todo confirmado — seguimos con <code class="evidence">/speckit-specify</code> para 11a+11c-i.
+  </footer>
+
+</main>
+
+</body>
+</html>

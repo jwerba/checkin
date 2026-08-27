@@ -99,6 +99,41 @@
     <string name="day_type_delete_confirm_action">Delete</string>
     <string name="day_type_delete_cancel_action">Cancel</string>
 
+    <!-- specs/009-detection-plugin-base/: "Geofences" list screen (GeoDetectionPlugin) -->
+    <string name="title_activity_geofences">Geofences</string>
+    <string name="geofence_add">Add geofence</string>
+    <string name="geofence_action_delete">Delete</string>
+    <string name="geofence_label_with_name">%1$s</string>
+    <string name="geofence_label_without_name">%1$.5f, %2$.5f · %3$.0f m</string>
+
+    <!-- Geofence alta form -->
+    <string name="title_activity_geofence_form">New geofence</string>
+    <string name="geofence_form_name_label">Name (optional)</string>
+    <string name="geofence_form_name_hint">e.g. Office</string>
+    <string name="geofence_form_coordinates_label">Coordinates</string>
+    <string name="geofence_form_lat_hint">Latitude</string>
+    <string name="geofence_form_lng_hint">Longitude</string>
+    <string name="geofence_form_use_current_location">Use current location</string>
+    <string name="geofence_form_radius_label">Radius (meters)</string>
+    <string name="geofence_form_radius_hint">e.g. 150</string>
+    <string name="geofence_form_save">Save</string>
+    <string name="geofence_form_error_radius">Radius must be a number greater than 0</string>
+    <string name="geofence_form_error_lat">Latitude must be a number between -90 and 90</string>
+    <string name="geofence_form_error_lng">Longitude must be a number between -180 and 180</string>
+    <string name="geofence_form_location_permission_denied">Location permission denied — you can still enter coordinates manually</string>
+    <string name="geofence_form_location_unavailable">Couldn\'t get current location</string>
+
+    <!-- specs/010-geolocation-plugin/: confirmation notification -->
+    <string name="geo_confirmation_channel_name">Geolocation presence confirmation</string>
+    <string name="geo_confirmation_notification_title">Are you at %1$s?</string>
+    <string name="geo_confirmation_notification_action">Yes</string>
+
+    <!-- Geofences screen — detection configuration header (US3) -->
+    <string name="geo_config_day_type_label_with_value">Day type: %1$s</string>
+    <string name="geo_config_day_type_label_unset">Day type: none</string>
+    <string name="geo_config_day_type_dialog_title">Mark detected days as</string>
+    <string name="geo_config_confirm_mode_label">Confirm before marking</string>
+
     <!-- Accessibility -->
     <string name="app_logo_content_description">App logo</string>
 </resources>

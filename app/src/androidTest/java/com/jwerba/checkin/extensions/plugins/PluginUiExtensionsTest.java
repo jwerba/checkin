@@ -15,7 +15,7 @@ import org.junit.After;
 import org.junit.Test;
 import org.junit.runner.RunWith;
 
-import com.jwerba.checkin.plugins.MyPlugin;
+import com.jwerba.checkin.plugins.myplugin.MyPlugin;
 
 import java.time.LocalDate;
 import java.util.ArrayList;
@@ -141,7 +141,7 @@ public class PluginUiExtensionsTest {
 
         assertThat(activities).isNotEmpty();
         assertThat(activities.get(0).getClassName())
-                .isEqualTo("com.jwerba.checkin.plugins.MyPluginConfigActivity");
+                .isEqualTo("com.jwerba.checkin.plugins.myplugin.MyPluginConfigActivity");
         assertThat(activities.get(0).getTitle()).isNotEmpty();
     }
 

@@ -39,11 +39,9 @@ import com.jwerba.checkin.CalendarUiState;
 import com.jwerba.checkin.DetectionRunner;
 import com.jwerba.checkin.MainViewModel;
 import com.jwerba.checkin.helpers.CustomNotificationBuilder;
-import com.jwerba.checkin.extensions.plugins.ExternalPluginLoader;
 import com.jwerba.checkin.extensions.plugins.Plugin;
 import com.jwerba.checkin.extensions.plugins.PluginManager;
 import com.jwerba.checkin.extensions.plugins.PluginManifest;
-import com.jwerba.checkin.plugins.MyPlugin;
 import com.jwerba.checkin.model.DayTypeId;
 import com.jwerba.checkin.R;
 import com.jwerba.checkin.strategies.DetectionListener;
@@ -98,30 +96,17 @@ public class MainActivity extends AppCompatActivity {
 
     }
 
-    /**
-     * Configura los items de menú de los plugins
-     */
-
-    private void loadPlugins() {
-        // Plugins internos: registro explícito en código — sin escaneo de
-        // classpath (specs/006-plugin-loading/research.md #5).
-        pluginManager.registerPlugin(new MyPlugin());
-
-        // Plugins externos: instala cualquier .apk nuevo en getFilesDir()/plugins/
-        // y carga todos los ya instalados (specs/006-plugin-loading/).
-        new ExternalPluginLoader(this, pluginManager).loadAll();
-
-        Log.i(TAG, "Plugins loaded: " + pluginManager.getAllPlugins().size());
-    }
-
-
     @Override
     protected void onCreate(Bundle savedInstanceState) {
         Log.i(TAG, "MainActivity.onCreate.start");
         super.onCreate(savedInstanceState);
         viewModel = new ViewModelProvider(this).get(MainViewModel.class);
+        // Los plugins se registran en CheckinApplication.onCreate(), no acá —
+        // ver su javadoc (specs/010-geolocation-plugin/, corrección
+        // post-implementación: PluginManager es un singleton en memoria sin
+        // persistencia, y un chequeo periódico de WorkManager puede arrancar
+        // el proceso sin pasar nunca por esta Activity).
         pluginManager = PluginManager.getInstance(this);
-        loadPlugins();
 
 
         if (ActivityCompat.checkSelfPermission(this, Manifest.permission.ACCESS_FINE_LOCATION) != PackageManager.PERMISSION_GRANTED)

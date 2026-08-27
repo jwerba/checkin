@@ -3,9 +3,13 @@ package com.jwerba.checkin.extensions.plugins;
 import android.content.Context;
 
 import androidx.annotation.Nullable;
+import androidx.work.ExistingPeriodicWorkPolicy;
+import androidx.work.PeriodicWorkRequest;
+import androidx.work.WorkManager;
 
 import com.jwerba.checkin.CalendarUiState;
 import com.jwerba.checkin.activities.DayTypeNames;
+import com.jwerba.checkin.extensions.plugins.detection.DetectionPluginWorker;
 import com.jwerba.checkin.settings.ConfigurationSettings;
 import com.jwerba.checkin.storage.CheckinDatabase;
 import com.jwerba.checkin.storage.DataManager;
@@ -15,6 +19,7 @@ import com.jwerba.checkin.storage.RoomIo;
 
 import java.util.ArrayList;
 import java.util.List;
+import java.util.concurrent.TimeUnit;
 
 /**
  * Implementación concreta del contexto de plugin
@@ -112,5 +117,26 @@ public class PluginContext {
      */
     public PluginDataStore getPluginData() {
         return new PluginDataStore(pluginId, CheckinDatabase.getInstance(applicationContext).pluginDataDao());
+    }
+
+    /**
+     * specs/009-detection-plugin-base/research.md #3. Programa el chequeo
+     * periódico de este plugin (invoca {@link Plugin#checkPresence()} cada
+     * ~15 min, el piso de WorkManager) — independiente del cronograma de
+     * cualquier otro plugin de detección, ya que el trabajo encolado queda
+     * nombrado por {@code pluginId}. Llamarlo más de una vez es seguro
+     * (idempotente, política {@code KEEP}); no hace falta "desprogramar" —
+     * un plugin desinstalado/deshabilitado simplemente deja de resolverse
+     * la próxima vez que {@link DetectionPluginWorker} lo busque.
+     */
+    public void schedulePeriodicDetectionCheck() {
+        PeriodicWorkRequest workRequest = new PeriodicWorkRequest.Builder(
+                DetectionPluginWorker.class,
+                PeriodicWorkRequest.MIN_PERIODIC_INTERVAL_MILLIS,
+                TimeUnit.MILLISECONDS)
+                .setInputData(DetectionPluginWorker.inputData(pluginId))
+                .build();
+        WorkManager.getInstance(applicationContext).enqueueUniquePeriodicWork(
+                DetectionPluginWorker.workName(pluginId), ExistingPeriodicWorkPolicy.KEEP, workRequest);
     }
 }

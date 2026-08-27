@@ -1,4 +1,4 @@
-package com.jwerba.checkin.plugins;
+package com.jwerba.checkin.plugins.myplugin;
 
 import android.content.Context;
 import android.graphics.drawable.Drawable;
@@ -33,7 +33,7 @@ public class MyPlugin extends BasePlugin {
         // el drawer, abre MyPluginConfigActivity.
         manifest.setActivities(Collections.singletonList(new PluginManifest.ActivityDeclaration(
                 "config",
-                "com.jwerba.checkin.plugins.MyPluginConfigActivity",
+                "com.jwerba.checkin.plugins.myplugin.MyPluginConfigActivity",
                 "Mi Plugin",
                 R.drawable.ic_menu_manage)));
         return manifest;
